@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Vulkan client validation can run without a privileged Xorg server.
+if [[ "${TOTEM_CLIENT_DISPLAY_BACKEND:-xorg}" == xvfb ]]; then
+    exec xvfb-run -a -s '-screen 0 1280x720x24' "$@"
+fi
+
 display="${TOTEM_GLX_DISPLAY:-:99}"
 config_dir="$(mktemp -d)"
 config="$config_dir/xorg.conf"

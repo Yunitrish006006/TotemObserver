@@ -1,5 +1,6 @@
 package dev.totem.nexus.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.nexus.network.SpaceUnitFriendsPayload;
 import dev.totem.nexus.network.SpaceUnitMapPayload;
 import dev.totem.nexus.network.SpaceUnitRegistrationPreviewPayload;
@@ -40,8 +41,8 @@ public final class ObserverNexusIntegrationFixture {
         client.level.overrideMapData(new net.minecraft.world.level.saveddata.maps.MapId(
                 map.observerPayload().mapId()), data);
         client.setScreenAndShow(map);
-        if (!map.keyPressed(new KeyEvent(61, 0, 0))
-                || !map.keyPressed(new KeyEvent(264, 0, 1))) {
+        if (!map.keyPressed(new KeyEvent(InputConstants.KEY_EQUALS, 0, 0))
+                || !map.keyPressed(new KeyEvent(InputConstants.KEY_DOWN, 0, InputConstants.MOD_SHIFT))) {
             throw new AssertionError("Nexus map did not accept zoom and keyboard pan controls");
         }
         if (!hasZoomedMapView(map)) {

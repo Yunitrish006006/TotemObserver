@@ -69,7 +69,7 @@ TotemVanillaTweaks 0.1.28 removes its embedded Observer runtime. TotemObserver r
 
 This prevents both mods from registering the same compatibility packet namespace at once. Use TotemVanillaTweaks 0.1.28 or newer when installing both modules; VanillaTweaks is optional for Observer itself. Install TotemObserver and TotemCore on the server and participating clients.
 
-Nexus provider protocols 3, 4 and 5 are accepted. Target and observer must advertise the same provider family and exact protocol version; Observer does not translate protocol 5 to 4 or protocol 4 to 3. Nexus 0.3.21 introduced the detail-aware protocol-4 map provider, while Nexus 0.3.23 supplies protocol 5 with session-authorized terrain-backed detail. Feature modules continue to own variant validation and production Screen rendering.
+Nexus provider protocols 3 through 7 are accepted. Target and observer must advertise the same provider family and exact protocol version; Observer does not translate between versions. Nexus 0.3.31 uses protocol 6, while the local multi-hop route update advances the provider to protocol 7. The terrain relay accepts supported map protocols from 5 onward and retains exact-version session and authorization checks. Feature modules continue to own variant validation and production Screen rendering.
 
 ## Extraction and validation status
 

@@ -1,0 +1,18 @@
+diff --git a/TotemAutomata/src/client/java/dev/totem/automata/client/CopperGolemMenuScreen.java b/TotemAutomata/src/client/java/dev/totem/automata/client/CopperGolemMenuScreen.java
+--- a/TotemAutomata/src/client/java/dev/totem/automata/client/CopperGolemMenuScreen.java
++++ b/TotemAutomata/src/client/java/dev/totem/automata/client/CopperGolemMenuScreen.java
+@@ -390 +390 @@
+-        if (event.key() == 256) onClose();
++        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose();
+diff --git a/TotemLocksmith/src/client/java/dev/totem/locksmith/client/LocksmithManagementScreen.java b/TotemLocksmith/src/client/java/dev/totem/locksmith/client/LocksmithManagementScreen.java
+--- a/TotemLocksmith/src/client/java/dev/totem/locksmith/client/LocksmithManagementScreen.java
++++ b/TotemLocksmith/src/client/java/dev/totem/locksmith/client/LocksmithManagementScreen.java
+@@ -119 +119 @@
+-        if (event.key() == 256) onClose();
++        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose();
+diff --git a/TotemVillagers/src/client/java/dev/totem/villagers/client/WoodcutterScreen.java b/TotemVillagers/src/client/java/dev/totem/villagers/client/WoodcutterScreen.java
+--- a/TotemVillagers/src/client/java/dev/totem/villagers/client/WoodcutterScreen.java
++++ b/TotemVillagers/src/client/java/dev/totem/villagers/client/WoodcutterScreen.java
+@@ -73 +73 @@
+-        if (event.key() == 256) onClose();
++        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose();

@@ -15,7 +15,7 @@ def observerIntegrationJars = [
         automata  : file(providers.gradleProperty('totemAutomataJar')
                 .getOrElse('../TotemAutomata/build/libs/totem-automata-0.1.27.jar')),
         nexus     : file(providers.gradleProperty('totemNexusJar')
-                .getOrElse('../TotemNexus/build/libs/totem-nexus-0.3.24.jar')),
+                .getOrElse('../TotemNexus/build/libs/totem-nexus-0.3.31.jar')),
         villagers : file(providers.gradleProperty('totemVillagersJar')
                 .getOrElse('../TotemVillagers/build/libs/totem-villagers-0.1.38.jar')),
         locksmith : file(providers.gradleProperty('totemLocksmithJar')
@@ -89,6 +89,7 @@ loom {
             source = sourceSets.integrationGametest
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+            vmArg "-Dtotem.observer.integration.focus=${providers.gradleProperty('observerIntegrationFocus').getOrElse('all')}"
         }
     }
 }
@@ -277,6 +278,8 @@ tasks.named('runE2eServer').configure {
         def bridgeId = UUID.nameUUIDFromBytes('totem-observer:external-player:e2e_bridge'.getBytes('UTF-8')).toString()
         testPlayers.add([uuid: bridgeId, name: 'obs_' + bridgeId.replace('-', '').substring(0, 12)])
         new File(dir, 'whitelist.json').text = groovy.json.JsonOutput.toJson(testPlayers) + '\n'
+        // Each invocation needs fresh friendship/admission state. Retain older worlds for diagnosis.
+        def worldName = java.nio.file.Files.createTempDirectory(dir.toPath(), 'world-').fileName.toString()
         new File(dir, 'server.properties').text = '''server-port=25570
 online-mode=false
 enforce-secure-profile=false
@@ -287,6 +290,7 @@ simulation-distance=2
 max-players=4
 motd=Totem Observer E2E
 '''
+        new File(dir, 'server.properties').append("level-name=${worldName}\n", 'UTF-8')
     }
 }
 
