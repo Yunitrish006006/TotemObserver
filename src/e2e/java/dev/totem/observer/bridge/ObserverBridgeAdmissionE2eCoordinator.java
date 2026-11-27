@@ -62,7 +62,9 @@ public final class ObserverBridgeAdmissionE2eCoordinator implements ModInitializ
         ticks++;
         try {
             if (authenticated == null) {
-                if (!markerExists("target-world-ready.txt")) return;
+                // Begin the separate account probe only after both native clients have rendered the world.
+                // Keep the production login deadline unchanged; avoid overlapping initial world load.
+                if (!markerExists("observer-native-world-saved.txt")) return;
                 start(server);
                 return;
             }
@@ -197,7 +199,8 @@ public final class ObserverBridgeAdmissionE2eCoordinator implements ModInitializ
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
             if (authenticated != null && !authenticated.isDone()) {
                 authenticated.completeExceptionally(new IllegalStateException(
-                        "Account-v1 socket closed before authentication: " + statusCode));
+                        "Account-v1 socket closed before authentication: " + statusCode
+                                + " (" + safeCloseReason(reason) + ")"));
             }
             return null;
         }
@@ -206,6 +209,15 @@ public final class ObserverBridgeAdmissionE2eCoordinator implements ModInitializ
         public void onError(WebSocket webSocket, Throwable error) {
             if (authenticated != null) authenticated.completeExceptionally(error);
         }
+    }
+
+    // Only report fixed protocol diagnostics, never arbitrary peer-supplied text.
+    private static String safeCloseReason(String reason) {
+        return switch (reason) {
+            case "Login timed out", "Connection idle", "Invalid message", "Login required",
+                    "Authentication failed", "Player admission failed", "Service stopped" -> reason;
+            default -> "unclassified";
+        };
     }
 
     private static void handleMessage(WebSocket webSocket, String message) {

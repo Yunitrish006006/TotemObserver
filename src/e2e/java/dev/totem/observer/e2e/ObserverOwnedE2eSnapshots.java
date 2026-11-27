@@ -4,6 +4,7 @@ import dev.totem.automata.network.CopperWrenchBindingsPayload;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.locksmith.menu.LocksmithManagementOpenData;
 import dev.totem.nexus.network.DeathNodeAdminPayload;
+import dev.totem.nexus.network.NexusTeleportRouteSummary;
 import dev.totem.nexus.network.SpaceUnitFriendsPayload;
 import dev.totem.nexus.network.SpaceUnitMapPayload;
 import dev.totem.nexus.network.SpaceUnitRegistrationPreviewPayload;
@@ -57,7 +58,7 @@ final class ObserverOwnedE2eSnapshots {
                 "minecraft:chest", 1, "", "", "", 0, binding, null, List.of(), false,
                 "", 0, 0, List.of(), List.of(), List.of(), List.of(), List.of(binding));
         return open("automata_copper_golem", "", sequence, "Copper Golem", List.of(), new int[0],
-                Map.of("golem_id", golem.toString()), encode(CopperWrenchBindingsPayload.CODEC, payload));
+                Map.of("golem_id", golem.toString()), encode(CopperWrenchBindingsPayload.OBSERVER_PROTOCOL_V2_CODEC, payload));
     }
 
     static ObserverOwnedScreenPayloads.State nexusCompass(long sequence, String name) {
@@ -84,7 +85,9 @@ final class ObserverOwnedE2eSnapshots {
         var payload = new SpaceUnitMapPayload(NEXUS_SOURCE_ID,
                 "local", name, "minecraft:overworld", 10, 64, 10,
                 TeleportInterfaceType.FILLED_MAP, NEXUS_MAP_ID,
-                nexusEntries("message.totem.space_unit.interface_bonus.filled_map.active"));
+                nexusEntries("message.totem.space_unit.interface_bonus.filled_map.active"))
+                .withRoutes(List.of(new SpaceUnitMapPayload.TargetRoute(NEXUS_TARGET_ID,
+                        nexusRoute(name.equals("Home v2")))));
         return open("nexus", "map", sequence, "Nexus Map", List.of(), new int[0],
                 Map.of(
                         "selected_unit_id", NEXUS_TARGET_ID.toString(),
@@ -94,6 +97,16 @@ final class ObserverOwnedE2eSnapshots {
                         "terrain_map", Integer.toString(NEXUS_MAP_ID),
                         "terrain_x", "10", "terrain_z", "10", "terrain_radius", "128"),
                 encode(SpaceUnitMapPayload.CODEC, payload));
+    }
+
+    static NexusTeleportRouteSummary nexusRoute(boolean updated) {
+        return new NexusTeleportRouteSummary(true,
+                updated ? List.of(new NexusTeleportRouteSummary.Relay(
+                        UUID.fromString("10000000-0000-0000-0000-000000000004"), "Authorized Relay")) : List.of(),
+                220, updated ? 120 : 220, updated ? 24 : 0,
+                updated ? 8 : 3, updated ? 2 : 0, updated ? 12 : 0,
+                updated ? 4 : 0, updated ? 0.78D : 0.94D,
+                updated ? "observer-e2e-relayed-v7" : "observer-e2e-direct-v7");
     }
 
     static ObserverOwnedScreenPayloads.State nexusManagement(long sequence, String name) {
@@ -191,7 +204,7 @@ final class ObserverOwnedE2eSnapshots {
                 family, variant, protocol(family), 88, 83, 176, 166, carried);
     }
 
-    private static ObserverOwnedScreenPayloads.State open(String family, String variant, long sequence, String title,
+    static ObserverOwnedScreenPayloads.State open(String family, String variant, long sequence, String title,
                                                            List<ItemStack> slots, int[] data, Map<String, String> metadata,
                                                            byte[] ownerPayload) {
         return new ObserverOwnedScreenPayloads.State(true, new ObserverScreenSnapshot(family, variant,

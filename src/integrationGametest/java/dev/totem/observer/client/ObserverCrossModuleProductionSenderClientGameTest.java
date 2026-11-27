@@ -49,15 +49,21 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
     private static final int NEXUS_MAP_ID = 8801;
 
     @Override public void runTest(ClientGameTestContext context) {
+        String focus = System.getProperty("totem.observer.integration.focus", "all");
+        if (!focus.equals("all") && !focus.equals("nexus")) {
+            throw new IllegalArgumentException("Unknown Observer integration focus: " + focus);
+        }
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getClientLevel().waitForChunksRender();
+            world.getConnection().waitForChunksRender();
             context.getInput().resizeWindow(1280, 720);
-            remnant(context);
-            automata(context);
+            if (focus.equals("all")) {
+                remnant(context);
+                automata(context);
+            }
             nexus(context);
-            villagers(context);
+            if (focus.equals("all")) villagers(context);
             deathAdmin(context);
-            locksmith(context);
+            if (focus.equals("all")) locksmith(context);
             malformedThenRecover(context);
             supportsFailureThenRecover(context);
         }
@@ -125,7 +131,8 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
         context.waitFor(client -> client.gui.screen() == handle.screen()
                 && ObserverNexusIntegrationFixture.isManagementOnly(client.gui.screen(), interfaceType), 100);
         context.runOnClient(client -> {
-            if (!handle.screen().keyPressed(new KeyEvent(256, 0, 0)) || !stopped.get()) {
+            if (!handle.screen().keyPressed(new KeyEvent(
+                    com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0)) || !stopped.get()) {
                 throw new AssertionError("Nexus " + interfaceType.id()
                         + " management-only Observer screen did not close read-only");
             }
@@ -226,7 +233,8 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
         persist(context.takeScreenshot(screenshotName), screenshotName + ".png");
         context.runOnClient(client -> {
             Screen screen = client.gui.screen();
-            if (!screen.keyPressed(new KeyEvent(256, 0, 0)) || !stopped.get())
+            if (!screen.keyPressed(new KeyEvent(
+                    com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0)) || !stopped.get())
                 throw new AssertionError(expectedClass + " Escape did not stop observing");
             client.setScreenAndShow(null);
             if (ObserverReadOnlyPacketFirewall.suppressedMutationPacketTotal() != packetBaseline.get())

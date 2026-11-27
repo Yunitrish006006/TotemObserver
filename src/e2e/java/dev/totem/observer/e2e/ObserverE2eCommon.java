@@ -57,6 +57,9 @@ public final class ObserverE2eCommon implements ModInitializer {
             if (!started) {
                 ServerPlayer target = findPlayer(server, TARGET_NAME);
                 ServerPlayer observer = findPlayer(server, OBSERVER_NAME);
+                // This suite validates UI relay, not survival combat. Natural mobs must not
+                // terminate the observed session before its explicit Stop/cleanup phase.
+                if (target != null) target.getAbilities().invulnerable = true;
                 boolean oneClientPresent = target != null || observer != null;
 
                 if (bothConnectAttemptsStartedTick < 0

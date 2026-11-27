@@ -2,17 +2,19 @@
 
 Dedicated Observer View runtime for the Totem Minecraft ecosystem.
 
+The current source targets 26.3; prototype development is paused at the [temporary closeout](docs/26.3-closeout.md). `play:false` remains unchanged.
+
 An opt-in, loopback-only multiplayer web client prototype now provides custom-account registration, login and revocable connection sessions through an embedded Observer bridge. See the [Flutter client instructions](client_flutter/README.md) for activation and [multiplayer client progress](docs/multiplayer-client-progress.md) for validation and the remaining gameplay roadmap. Player/world access is still under development.
 
 TotemObserver owns the cross-cutting runtime behind `/observeui`: server-authoritative session control, spectator view relay, semantic vanilla Screen reconstruction, module-owned Screen transport, remote cursor state, and the read-only client firewall. It is not a framebuffer/video streaming mod.
 
 ## Platform
 
-- Minecraft 26.2
+- Minecraft 26.3
 - Java 25
 - Fabric Loader / Fabric API
-- TotemCore `>=0.7.18 <0.8.0`
-- module version `0.1.3`
+- TotemCore `>=0.7.22 <0.8.0`
+- module version `0.1.4`
 
 ## Ownership model
 
@@ -67,7 +69,7 @@ TotemVanillaTweaks 0.1.28 removes its embedded Observer runtime. TotemObserver r
 
 This prevents both mods from registering the same compatibility packet namespace at once. Use TotemVanillaTweaks 0.1.28 or newer when installing both modules; VanillaTweaks is optional for Observer itself. Install TotemObserver and TotemCore on the server and participating clients.
 
-Nexus provider protocols 3, 4 and 5 are accepted. Target and observer must advertise the same provider family and exact protocol version; Observer does not translate protocol 5 to 4 or protocol 4 to 3. Nexus 0.3.21 introduced the detail-aware protocol-4 map provider, while Nexus 0.3.23 supplies protocol 5 with session-authorized terrain-backed detail. Feature modules continue to own variant validation and production Screen rendering.
+Nexus provider protocols 3 through 7 are accepted. Target and observer must advertise the same provider family and exact protocol version; Observer does not translate between versions. Nexus 0.3.31 uses protocol 6, while the local multi-hop route update advances the provider to protocol 7. The terrain relay accepts supported map protocols from 5 onward and retains exact-version session and authorization checks. Feature modules continue to own variant validation and production Screen rendering.
 
 ## Extraction and validation status
 

@@ -22,9 +22,10 @@ public abstract class ObserverNativeSessionManagerAutomataCapabilityMixin {
     @ModifyReturnValue(method = "negotiatedScreenCapabilities", at = @At("RETURN"))
     private static long totem$includeAutomataCapability(long original, ServerPlayer observer) {
         if (!ServerPlayNetworking.canSend(observer, ObserverOwnedScreenPayloads.Relay.TYPE)
-                || !ObserverNativeSessionManager.ownedProviderAdvertises(observer,
+                || !ObserverOwnedScreenProtocols.advertisesSupported(
                 ObserverNativeScreenPayloads.FAMILY_AUTOMATA_COPPER_GOLEM,
-                ObserverOwnedScreenProtocols.expected(ObserverNativeScreenPayloads.FAMILY_AUTOMATA_COPPER_GOLEM))) {
+                protocol -> ObserverNativeSessionManager.ownedProviderAdvertises(observer,
+                        ObserverNativeScreenPayloads.FAMILY_AUTOMATA_COPPER_GOLEM, protocol))) {
             return original;
         }
         return ObserverNativeScreenPayloads.sanitizeCapabilities(
