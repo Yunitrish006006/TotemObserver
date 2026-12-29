@@ -333,8 +333,8 @@ public final class ObserverBeaconScreenClient {
                                      Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

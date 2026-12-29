@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 /** Keeps vanilla enchantment affordability/tooltips bound to the target's XP level. */
 @Mixin(EnchantmentScreen.class)
 abstract class ObserverEnchantmentLevelMixin {
-    @Redirect(method = {"extractBackground", "extractRenderState"}, at = @At(value = "FIELD",
+    @Redirect(method = {"tickTooltipAndActiveState", "getTooltip"}, at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I", opcode = Opcodes.GETFIELD))
     private int totem$useRemoteExperienceLevel(LocalPlayer player) {
         return ObserverNativeEnchantingScreenClient.playerLevelFor((EnchantmentScreen) (Object) this,

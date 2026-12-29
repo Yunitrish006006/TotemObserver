@@ -392,7 +392,7 @@ public final class ObserverPlayerAdmissionService implements AutoCloseable {
             var profile = new GameProfile(identity.uuid(), identity.profileName());
             var clientInformation = ClientInformation.createDefault();
             var connection = new ObserverClientConnection(server);
-            var cookie = new CommonListenerCookie(profile, 0, clientInformation, false);
+            var cookie = new CommonListenerCookie(profile, 0, clientInformation, false, new net.minecraft.server.network.ClientDebugInfo());
             var spawnTask = new PrepareSpawnTask(server, nameAndId);
             var value = new Pending(playSession, result, spawnTask, connection, cookie);
             pending.put(account, value);

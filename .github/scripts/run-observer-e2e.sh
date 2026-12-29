@@ -6,11 +6,11 @@ if [[ -z "${TOTEM_CORE_JAR:-}" ]]; then
 fi
 integration_args=(
   "-PtotemCoreJar=$TOTEM_CORE_JAR"
-  "-PtotemRemnantJar=${TOTEM_REMNANT_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemRemnant/build/libs/totem-remnant-0.2.29.jar}"
-  "-PtotemAutomataJar=${TOTEM_AUTOMATA_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemAutomata/build/libs/totem-automata-0.1.28.jar}"
-  "-PtotemNexusJar=${TOTEM_NEXUS_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemNexus/build/libs/totem-nexus-0.3.25.jar}"
-  "-PtotemVillagersJar=${TOTEM_VILLAGERS_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemVillagers/build/libs/totem-villagers-0.1.39.jar}"
-  "-PtotemLocksmithJar=${TOTEM_LOCKSMITH_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemLocksmith/build/libs/totem-locksmith-0.1.13.jar}"
+  "-PtotemRemnantJar=${TOTEM_REMNANT_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemRemnant/build/libs/totem-remnant-0.2.33.jar}"
+  "-PtotemAutomataJar=${TOTEM_AUTOMATA_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemAutomata/build/libs/totem-automata-0.1.29.jar}"
+  "-PtotemNexusJar=${TOTEM_NEXUS_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemNexus/build/libs/totem-nexus-0.3.33.jar}"
+  "-PtotemVillagersJar=${TOTEM_VILLAGERS_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemVillagers/build/libs/totem-villagers-0.1.41.jar}"
+  "-PtotemLocksmithJar=${TOTEM_LOCKSMITH_JAR:-${GITHUB_WORKSPACE}/.lockstep/TotemLocksmith/build/libs/totem-locksmith-0.1.14.jar}"
 )
 if [[ -n "${TOTEM_GRADLE_INIT_SCRIPT:-}" ]]; then
   integration_args+=(--init-script "$TOTEM_GRADLE_INIT_SCRIPT")
@@ -61,10 +61,13 @@ if ! grep -Fq 'fabric.defaultModDistributionNamespace=official' "$launch_cfg"; t
   echo 'Prepared E2E launch.cfg is not in the official namespace.' >&2
   exit 1
 fi
-if grep -Eqi 'org\.relativitymc|modern-yarn' "$launch_cfg" "$target_args" "$observer_args"; then
-  echo 'Prepared E2E launch inputs contain stale mapped dependencies.' >&2
-  exit 1
-fi
+# The dev client requires the exact mapping set that Loom compiled against.
+minecraft="$(sed -n 's/^minecraft_version=//p' gradle.properties)"
+mappings="$(sed -n 's/^yarn_mappings=//p' gradle.properties)"
+for args in "$target_args" "$observer_args"; do
+  grep -Fq "minecraft-merged-${minecraft}-" "$args"
+  grep -Fq ".${mappings}-v2.jar" "$args"
+done
 if ! cmp -s "$target_args" "$observer_args"; then
   echo 'Target and Observer E2E classpath argfiles differ.' >&2
   exit 1
@@ -130,7 +133,7 @@ fi
     --sun-misc-unsafe-memory-access=allow \
     --enable-native-access=ALL-UNNAMED \
     -Dfile.encoding=UTF-8 \
-    net.fabricmc.devlaunchinjector.Main --username Target --graphicsBackend OPENGL
+    net.fabricmc.devlaunchinjector.Main --username Target --graphicsBackend VULKAN
 ) > build/e2e/target.log 2>&1 &
 target_pid=$!
 
@@ -148,7 +151,7 @@ target_pid=$!
     --sun-misc-unsafe-memory-access=allow \
     --enable-native-access=ALL-UNNAMED \
     -Dfile.encoding=UTF-8 \
-    net.fabricmc.devlaunchinjector.Main --username Observer --graphicsBackend OPENGL
+    net.fabricmc.devlaunchinjector.Main --username Observer --graphicsBackend VULKAN
 ) > build/e2e/observer.log 2>&1 &
 observer_pid=$!
 

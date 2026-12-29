@@ -41,7 +41,7 @@ public final class ObserverNativeHud {
         return extractedFrames;
     }
 
-    private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void extract(GuiGraphicsExtractor graphics) {
         if (!ObserverNativeClient.observerSessionActive()
                 || ObserverNativeClient.lastNativeStateSequence() < 0L) {
             return;
@@ -60,9 +60,9 @@ public final class ObserverNativeHud {
         int barHeight = 5;
 
         float healthRatio = ratio(ObserverNativeClient.remoteHealth(), ObserverNativeClient.remoteMaxHealth());
-        float foodRatio = Mth.clamp(ObserverNativeClient.remoteFood() / 20.0F, 0.0F, 1.0F);
-        float saturationRatio = Mth.clamp(ObserverNativeClient.remoteSaturation() / 20.0F, 0.0F, 1.0F);
-        float experienceRatio = Mth.clamp(ObserverNativeClient.remoteExperienceProgress(), 0.0F, 1.0F);
+        float foodRatio = Math.clamp(ObserverNativeClient.remoteFood() / 20.0F, 0.0F, 1.0F);
+        float saturationRatio = Math.clamp(ObserverNativeClient.remoteSaturation() / 20.0F, 0.0F, 1.0F);
+        float experienceRatio = Math.clamp(ObserverNativeClient.remoteExperienceProgress(), 0.0F, 1.0F);
 
         int healthX = center - 91;
         int foodX = center + 9;
@@ -80,7 +80,7 @@ public final class ObserverNativeHud {
         fillBar(graphics, xpX, xpY, xpWidth, 3, experienceRatio, EXPERIENCE);
 
         int slotY = height - 29;
-        int selectedSlot = Mth.clamp(ObserverNativeClient.remoteSelectedHotbarSlot(), 0, 8);
+        int selectedSlot = Math.clamp(ObserverNativeClient.remoteSelectedHotbarSlot(), 0, 8);
         for (int slot = 0; slot < 9; slot++) {
             int x = center - 90 + slot * 20;
             int color = slot == selectedSlot ? SELECTED : INACTIVE_SLOT;
@@ -109,7 +109,7 @@ public final class ObserverNativeHud {
             int foreground
     ) {
         graphics.fill(x, y, x + width, y + height, BACKGROUND);
-        int filled = Math.round(width * Mth.clamp(ratio, 0.0F, 1.0F));
+        int filled = Math.round(width * Math.clamp(ratio, 0.0F, 1.0F));
         if (filled > 0) {
             graphics.fill(x, y, x + filled, y + height, foreground);
         }
@@ -119,6 +119,6 @@ public final class ObserverNativeHud {
         if (!(maximum > 0.0F) || !Float.isFinite(value) || !Float.isFinite(maximum)) {
             return 0.0F;
         }
-        return Mth.clamp(value / maximum, 0.0F, 1.0F);
+        return Math.clamp(value / maximum, 0.0F, 1.0F);
     }
 }

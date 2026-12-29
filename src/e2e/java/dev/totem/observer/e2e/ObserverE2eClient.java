@@ -43,7 +43,7 @@ public final class ObserverE2eClient implements ClientModInitializer {
     private static final int INITIAL_CONNECTION_DELAY_TICKS = 20 * 10;
     private static final int TARGET_WORLD_SETTLE_TICKS = 40;
     private static final int NATIVE_WORLD_SETTLE_TICKS = 20;
-    private static final ServerAddress E2E_SERVER = new ServerAddress("127.0.0.1", 25570);
+    private static final ServerAddress E2E_SERVER = ServerAddress.parseString("127.0.0.1:25570");
 
     private static String role;
     private static int ticks;
@@ -584,7 +584,7 @@ public final class ObserverE2eClient implements ClientModInitializer {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             graphics.fill(0, 0, width, height, 0xFF202020);
             graphics.text(font, getTitle(), 20, 20, 0xFFFFFFFF, true);
         }

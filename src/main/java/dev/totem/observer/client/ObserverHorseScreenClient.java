@@ -190,8 +190,8 @@ public final class ObserverHorseScreenClient {
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressStop) ObserverVanillaScreenSupport.stopObserving(); }
         @Override public void removed() { }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float tick) {
-            super.extractRenderState(graphics, x, y, tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

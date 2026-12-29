@@ -413,8 +413,8 @@ public final class ObserverAdvancementsScreenClient {
         @Override public void removed() {
             ((AdvancementsScreenAccessor) (Object) this).totem$getAdvancements().setListener(null);
         }
-        @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-            super.extractRenderState(g, mouseX, mouseY, partialTick);
+        @Override public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g);
             extractedFrames++;
         }
     }

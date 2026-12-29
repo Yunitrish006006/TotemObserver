@@ -241,7 +241,7 @@ public final class ObserverNativeMerchantScreenClient {
                 suppressObserverScreenStop = false;
             }
         }
-        if (minecraft.gui.screen() instanceof ObserverMerchantScreen screen) applyMerchantMenu(screen.getMenu());
+        if (minecraft.gui.screen() instanceof ObserverMerchantScreen screen) applyMerchantMenu(screen);
     }
 
     private static void closeObserverScreen() {
@@ -291,7 +291,8 @@ public final class ObserverNativeMerchantScreenClient {
         }
     }
 
-    private static void applyMerchantMenu(MerchantMenu menu) {
+    private static void applyMerchantMenu(ObserverMerchantScreen screen) {
+        MerchantMenu menu = screen.getMenu();
         MerchantOffers offers = new MerchantOffers();
         for (ObserverMerchantScreenPayloads.OfferState state : remoteOffers) {
             ItemStack first = itemStack(state.costA());
@@ -308,6 +309,8 @@ public final class ObserverNativeMerchantScreenClient {
         }
         menu.setOffers(offers);
         menu.setSelectionHint(Math.clamp(remoteSelectedOffer, 0, Math.max(0, offers.size() - 1)));
+        ((MerchantScreenAccessor) (Object) screen).totem$setSelectedOffer(
+                Math.clamp(remoteSelectedOffer, 0, Math.max(0, offers.size() - 1)));
         menu.setMerchantLevel(remoteTraderLevel);
         menu.setXp(remoteTraderXp);
         menu.setShowProgressBar(remoteShowProgressBar);
@@ -320,8 +323,8 @@ public final class ObserverNativeMerchantScreenClient {
                                        Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

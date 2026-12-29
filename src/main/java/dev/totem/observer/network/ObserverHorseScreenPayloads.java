@@ -79,7 +79,7 @@ public final class ObserverHorseScreenPayloads {
         int totalStackBytes = 0;
         for (var slot : value.slots()) {
             buf.writeVarInt(slot.index()); buf.writeVarInt(slot.x()); buf.writeVarInt(slot.y());
-            RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registryAccess());
+            RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registries(), buf.ids());
             try {
                 ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.encode(encoded, slot.stack());
                 int size = encoded.readableBytes();
@@ -106,7 +106,7 @@ public final class ObserverHorseScreenPayloads {
             if ((totalStackBytes += bytes.length) > MAX_TOTAL_STACK_BYTES)
                 throw new IllegalArgumentException("Horse ItemStack payload total is too large");
             RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(
-                    Unpooled.wrappedBuffer(bytes), buf.registryAccess());
+                    Unpooled.wrappedBuffer(bytes), buf.registries(), buf.ids());
             try {
                 ItemStack stack = ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.decode(encoded);
                 if (encoded.readableBytes() != 0)

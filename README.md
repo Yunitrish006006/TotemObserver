@@ -8,11 +8,11 @@ TotemObserver owns the cross-cutting runtime behind `/observeui`: server-authori
 
 ## Platform
 
-- Minecraft 26.2
+- Minecraft 26.4
 - Java 25
 - Fabric Loader / Fabric API
-- TotemCore `>=0.7.18 <0.8.0`
-- module version `0.1.3`
+- TotemCore `>=0.7.25 <0.8.0`
+- module version `0.1.8`
 
 ## Ownership model
 
@@ -77,7 +77,7 @@ Runtime extraction, VanillaTweaks cleanup, Observer GameTests, cross-module inte
 - `Observer Runtime Validation`: client GameTests, owner-present integration and built-artifact production runtime validation.
 - `Observer 3-JVM E2E`: a dedicated server plus separate target and observer clients.
 
-The current source version is 0.1.3. Successful validation does not itself establish a published release; the Modrinth workflow supports authenticated dry runs and explicit uploads. Any future change from the compatibility packet namespace to `totem-observer:*` remains a separate protocol migration.
+The current source version is 0.1.8. Successful validation does not itself establish a published release; the Modrinth workflow supports authenticated dry runs and explicit uploads. Any future change from the compatibility packet namespace to `totem-observer:*` remains a separate protocol migration.
 
 Current-head CI, local build and independent review evidence are recorded in [VALIDATION.md](VALIDATION.md).
 

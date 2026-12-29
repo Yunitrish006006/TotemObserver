@@ -117,7 +117,7 @@ public final class ObserverNexusE2eBridge implements ClientModInitializer {
                         .suppressedMutationPacketTotal();
                 if (!screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(1, 1,
                         new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)
-                        || !screen.keyPressed(new net.minecraft.client.input.KeyEvent(65, 0, 0))
+                        || !screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_A, 0, 0, false))
                         || !ObserverOwnedE2eSnapshots.NEXUS_TARGET_ID.equals(observerSelection(screen))
                         || dev.totem.observer.client.ObserverReadOnlyPacketFirewall
                         .suppressedMutationPacketTotal() != packetBaseline) {

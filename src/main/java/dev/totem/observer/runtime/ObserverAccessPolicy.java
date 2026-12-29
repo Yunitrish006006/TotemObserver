@@ -14,7 +14,7 @@ public final class ObserverAccessPolicy {
                 || observer.level().getServer() != target.level().getServer()) return false;
         var server = observer.level().getServer();
         if (!ObserverGameRules.enabled(server)) return false;
-        if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(observer.createCommandSourceStack())) {
+        if (observer.createCommandSourceStack().permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) {
             return true;
         }
         return ObserverGameRules.allowFriends(server)

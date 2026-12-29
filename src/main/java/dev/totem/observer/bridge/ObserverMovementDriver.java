@@ -47,7 +47,7 @@ final class ObserverMovementDriver {
             // Entity.move skips local fall accounting for client-authoritative
             // Player instances; reuse the listener's post-movement accounting
             // with server-derived displacement and ground contact.
-            player.doCheckFallDamage(movement.x, movement.y, movement.z, player.onGround());
+            player.updateFallDistanceAndCheckFallDamageForClientControlledEntity(movement, player.onGround());
             player.checkMovementStatistics(movement.x, movement.y, movement.z);
             player.setKnownMovement(movement);
             player.level().getChunkSource().move(player);

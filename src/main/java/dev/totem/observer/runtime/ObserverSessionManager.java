@@ -36,7 +36,8 @@ public final class ObserverSessionManager {
 
     private static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("observeui")
-                .requires(source -> source.getEntity() instanceof ServerPlayer)
+                // 26.4 command requirements must be serializable. Both execution
+                // paths still require a ServerPlayer via getPlayerOrException().
                 .then(Commands.literal("stop")
                         .executes(context -> stop(context.getSource().getPlayerOrException(), true)))
                 .then(Commands.argument("target", EntityArgument.player())
@@ -82,7 +83,7 @@ public final class ObserverSessionManager {
     }
 
     public static int stop(ServerPlayer observer, boolean resetCamera) {
-        boolean hadReturnState = observer.hasAttached(ObserverReturnState.TYPE);
+        boolean hadReturnState = ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) observer).hasAttached(ObserverReturnState.TYPE);
         boolean nativeSession = ObserverNativeSessionManager.stop(observer);
         if (resetCamera && (nativeSession || hadReturnState)) {
             observer.setCamera(null);
@@ -104,7 +105,7 @@ public final class ObserverSessionManager {
 
     private static void cleanup(MinecraftServer server) {
         for (ServerPlayer observer : server.getPlayerList().getPlayers()) {
-            if (!observer.hasAttached(ObserverReturnState.TYPE)) continue;
+            if (!((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) observer).hasAttached(ObserverReturnState.TYPE)) continue;
             if (!(observer.getCamera() instanceof ServerPlayer target)
                     || !observer.isSpectator()
                     || !ObserverAccessPolicy.allows(observer, target)

@@ -61,14 +61,14 @@ public final class ObserverAccessGameTest {
                 var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
                         net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
                 player.saveWithoutId(output);
-                player.removeAttached(ObserverReturnState.TYPE);
+                ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).removeAttached(ObserverReturnState.TYPE);
                 player.load(net.minecraft.world.level.storage.TagValueInput.create(
                         net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
-                require(helper, player.hasAttached(ObserverReturnState.TYPE), "Player save/load lost return attachment");
+                require(helper, ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).hasAttached(ObserverReturnState.TYPE), "Player save/load lost return attachment");
                 ObserverSessionManager.stop(player, true);
                 require(helper, player.gameMode.getGameModeForPlayer() == mode, "Original mode was not restored");
                 require(helper, player.position().distanceToSqr(origin) < 0.001, "Original position was not restored");
-                require(helper, !player.hasAttached(ObserverReturnState.TYPE), "Return state was not removed");
+                require(helper, !((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).hasAttached(ObserverReturnState.TYPE), "Return state was not removed");
             }
         } finally { player.discard(); }
         helper.succeed();

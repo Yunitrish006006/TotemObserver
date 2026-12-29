@@ -4,6 +4,7 @@
   "package": "dev.totem.observer.mixin.client",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "GuiGraphicsExtractorMouseAccessor",
     "ObserverReadOnlyPacketFirewallMixin",
     "ObserverReadOnlyScreenTransitionMixin",
     "ObserverInventoryEffectsMixin",
@@ -42,6 +43,7 @@
     "StonecutterScreenAccessor",
     "AbstractRecipeBookScreenAccessor",
     "RecipeBookComponentAccessor",
+    "RecipeBookWidgetVisibilityAccessor",
     "RecipeBookPageAccessor"
   ],
   "injectors": {

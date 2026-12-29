@@ -4,11 +4,12 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 lockstep_root="${OBSERVER_LOCKSTEP_ROOT:-$repo_root/.lockstep}"
 core="$lockstep_root/TotemCore"
-core_jar="$core/build/libs/totem-core-0.7.23.jar"
+core_jar="$core/build/libs/totem-core-0.7.25.jar"
 wrapper="$core/gradlew"
 
 assert_checkout() {
   local repo="$1" commit="$2" version="$3"
+  test "$(sed -n 's/^minecraft_version=//p' "$lockstep_root/$repo/gradle.properties")" = "26.4"
   test "$(git -C "$lockstep_root/$repo" rev-parse HEAD)" = "$commit"
   test "$(sed -n 's/^mod_version=//p' "$lockstep_root/$repo/gradle.properties")" = "$version"
 }
@@ -43,51 +44,51 @@ assert_production_jar() {
         '.id == $mod_id and .version == $version' >/dev/null
 }
 
-assert_checkout TotemCore 424b90dc3929caa8c1afcfca7e63c50a64bde669 0.7.23
-assert_checkout TotemExcavation 87bc24076b9fb6fe3a64504f7b638d4ec0767c7c 0.1.16
-assert_checkout TotemRemnant 82ba009be7f97ef7b27b84be379356a92db37e3a 0.2.29
-assert_checkout TotemAutomata a5532acbd0146e35f08a7e8ecd110a0a78e27b6c 0.1.28
-assert_checkout TotemNexus 5e61897005c79082d20b5d0c318e85a26dc6c688 0.3.25
-assert_checkout TotemVillagers e264484bae4772bb949d74b5788b30f4154668e4 0.1.39
-assert_checkout TotemLocksmith 93cb1ded5542918a98b164ad0a26b6ff4bcd1c90 0.1.13
+assert_checkout TotemCore 40f14c18fb1261c3530e46bd6355a656b75dd4bb 0.7.25
+assert_checkout TotemExcavation e3296d0d3014c5c6e25ac2768ff81d77b48f3459 0.1.17
+assert_checkout TotemRemnant 7b614957c96937ae94e2d6ddfb9535f83e417997 0.2.33
+assert_checkout TotemAutomata 3d40b56d3762916ea284d7c4fa41a44b3ea8a254 0.1.29
+assert_checkout TotemNexus 68a16ffb801173c91effd223dd4903efe5d86f61 0.3.33
+assert_checkout TotemVillagers e74eddf5335c95f371d489ded50a299aa30eeb51 0.1.41
+assert_checkout TotemLocksmith 527ac76a9de1c432376e5741caf537950dc1c66c 0.1.14
 
 chmod +x "$wrapper"
 "$wrapper" -p "$core" jar --no-daemon --stacktrace
-assert_production_jar "$core_jar" totem-core 0.7.23
+assert_production_jar "$core_jar" totem-core 0.7.25
 
 "$wrapper" -p "$lockstep_root/TotemExcavation" \
   -PtotemCoreJar="$core_jar" jar --no-daemon --stacktrace
-excavation_jar="$lockstep_root/TotemExcavation/build/libs/totem-excavation-0.1.16.jar"
-assert_production_jar "$excavation_jar" totem-excavation 0.1.16
+excavation_jar="$lockstep_root/TotemExcavation/build/libs/totem-excavation-0.1.17.jar"
+assert_production_jar "$excavation_jar" totem-excavation 0.1.17
 
 "$wrapper" -p "$lockstep_root/TotemRemnant" \
-  -PtotemCoreJar="$core_jar" remapJar --no-daemon --stacktrace
-remnant_jar="$lockstep_root/TotemRemnant/build/libs/totem-remnant-0.2.29.jar"
-assert_production_jar "$remnant_jar" totem-remnant 0.2.29
+  -PtotemCoreJar="$core_jar" jar --no-daemon --stacktrace
+remnant_jar="$lockstep_root/TotemRemnant/build/libs/totem-remnant-0.2.33.jar"
+assert_production_jar "$remnant_jar" totem-remnant 0.2.33
 
 "$wrapper" -p "$lockstep_root/TotemAutomata" \
   -PtotemCoreJar="$core_jar" \
   -PtotemExcavationJar="$excavation_jar" \
   -PincludeTotemExcavationRuntime=false jar --no-daemon --stacktrace
 assert_production_jar \
-  "$lockstep_root/TotemAutomata/build/libs/totem-automata-0.1.28.jar" \
-  totem-automata 0.1.28
+  "$lockstep_root/TotemAutomata/build/libs/totem-automata-0.1.29.jar" \
+  totem-automata 0.1.29
 
 "$wrapper" -p "$lockstep_root/TotemNexus" \
   -PtotemCoreJar="$core_jar" jar --no-daemon --stacktrace
 assert_production_jar \
-  "$lockstep_root/TotemNexus/build/libs/totem-nexus-0.3.25.jar" \
-  totem-nexus 0.3.25
+  "$lockstep_root/TotemNexus/build/libs/totem-nexus-0.3.33.jar" \
+  totem-nexus 0.3.33
 
 "$wrapper" -p "$lockstep_root/TotemVillagers" \
   -PtotemCoreJar="$core_jar" -PtotemRemnantJar="$remnant_jar" \
   jar --no-daemon --stacktrace
 assert_production_jar \
-  "$lockstep_root/TotemVillagers/build/libs/totem-villagers-0.1.39.jar" \
-  totem-villagers 0.1.39
+  "$lockstep_root/TotemVillagers/build/libs/totem-villagers-0.1.41.jar" \
+  totem-villagers 0.1.41
 
 "$wrapper" -p "$lockstep_root/TotemLocksmith" \
   -PtotemCoreJar="$core_jar" jar --no-daemon --stacktrace
 assert_production_jar \
-  "$lockstep_root/TotemLocksmith/build/libs/totem-locksmith-0.1.13.jar" \
-  totem-locksmith 0.1.13
+  "$lockstep_root/TotemLocksmith/build/libs/totem-locksmith-0.1.14.jar" \
+  totem-locksmith 0.1.14

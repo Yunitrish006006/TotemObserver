@@ -40,8 +40,8 @@ public final class ObserverNexusIntegrationFixture {
         client.level.overrideMapData(new net.minecraft.world.level.saveddata.maps.MapId(
                 map.observerPayload().mapId()), data);
         client.setScreenAndShow(map);
-        if (!map.keyPressed(new KeyEvent(61, 0, 0))
-                || !map.keyPressed(new KeyEvent(264, 0, 1))) {
+        if (!map.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS, 0, 0, false))
+                || !map.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_DOWN, 0, com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT, false))) {
             throw new AssertionError("Nexus map did not accept zoom and keyboard pan controls");
         }
         if (!hasZoomedMapView(map)) {

@@ -211,7 +211,7 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             packetBaseline.set(ObserverReadOnlyPacketFirewall.suppressedMutationPacketTotal());
             assertInventoryUnchanged(localInventoryBefore.get(), client.player.getInventory(), expectedClass);
             if (!screen.mouseClicked(new MouseButtonEvent(1, 1, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false)
-                    || !screen.keyPressed(new KeyEvent(InputConstants.KEY_A, 0, 0))) {
+                    || !screen.keyPressed(new KeyEvent(InputConstants.KEY_A, 0, 0, false))) {
                 throw new AssertionError(expectedClass + " accepted local Observer input");
             }
             if (screen instanceof AbstractContainerScreen<?> container) {
@@ -239,7 +239,7 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             throw new AssertionError(expectedClass + " was not exercised at the required 1280x720 native window size");
         }
         for (var child : screen.children()) {
-            if (!(child instanceof AbstractWidget widget) || !widget.visible) continue;
+            if (!(child instanceof AbstractWidget widget) || !widget.isVisible()) continue;
             if (widget.getX() < 0 || widget.getY() < 0
                     || widget.getX() + widget.getWidth() > screen.width
                     || widget.getY() + widget.getHeight() > screen.height) {

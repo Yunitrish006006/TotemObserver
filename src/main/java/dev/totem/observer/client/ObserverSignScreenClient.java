@@ -94,7 +94,7 @@ public final class ObserverSignScreenClient {
                 ObserverSignScreenPayloads.PROTOCOL_VERSION, sequence, true,
                 ObserverSignScreenPayloads.FAMILY_ID, screen.getClass().getName(),
                 screen.getTitle() == null ? "" : screen.getTitle().getString(), variant,
-                accessor.totem$getSlot() == SignTextSlot.FRONT, accessor.totem$getLine(), color, glowing, List.copyOf(lines));
+                accessor.totem$getSlot() == SignTextSlot.FRONT, focusedLine(screen), color, glowing, List.copyOf(lines));
     }
 
     private static void closeTarget(boolean canSend) {
@@ -183,15 +183,35 @@ public final class ObserverSignScreenClient {
         }
     }
 
+    private static int focusedLine(AbstractSignEditScreen screen) {
+        int line = 0;
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.EditBox box) {
+                if (box.isFocused()) return line;
+                line++;
+            }
+        }
+        return 0;
+    }
+
     private static void applySignState(AbstractSignEditScreen screen) {
         AbstractSignEditScreenAccessor accessor = (AbstractSignEditScreenAccessor) screen;
         String[] messages = accessor.totem$getMessages();
         for (int i = 0; i < messages.length; i++) messages[i] = i < remoteLines.size() ? remoteLines.get(i) : "";
-        accessor.totem$setLine(Math.clamp(remoteCurrentLine, 0, ObserverSignScreenPayloads.LINE_COUNT - 1));
+        int line = 0;
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.EditBox box && line < messages.length) {
+                String message = messages[line++];
+                if (!box.getValue().equals(message)) box.setValue(message);
+                box.setEditable(false);
+                if (line - 1 == remoteCurrentLine) screen.setFocused(box);
+            }
+        }
         applySignText(accessor.totem$getText());
         SignText text = accessor.totem$getText().asImmutable();
-        accessor.totem$setTextColor(text.hasGlowingText() ? text.getColor().getTextColor()
-                : net.minecraft.client.renderer.blockentity.AbstractSignRenderer.getDarkColor(text));
+        accessor.totem$setTextColor((text.hasGlowingText()
+                ? net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS
+                : net.minecraft.client.renderer.blockentity.AbstractSignRenderer.DARK_TEXT_COLORS).pick(text.getColor()));
     }
 
 
@@ -204,8 +224,8 @@ public final class ObserverSignScreenClient {
             if (minecraft != null) minecraft.textInputManager().stopTextInput();
             suppressedRemovalPackets++;
         }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 
@@ -218,8 +238,8 @@ public final class ObserverSignScreenClient {
             if (minecraft != null) minecraft.textInputManager().stopTextInput();
             suppressedRemovalPackets++;
         }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

@@ -16,12 +16,6 @@ public interface AbstractSignEditScreenAccessor {
     @Accessor("slot")
     SignTextSlot totem$getSlot();
 
-    @Accessor("line")
-    int totem$getLine();
-
-    @Accessor("line")
-    void totem$setLine(int value);
-
     @Accessor("text")
     SignText.Mutable totem$getText();
 

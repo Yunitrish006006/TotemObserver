@@ -60,7 +60,7 @@ public final class ObserverRemoteCursorPayloads {
         buf.writeVarInt(protocol); buf.writeVarLong(sequence); buf.writeUtf(family, MAX_FAMILY);
         buf.writeUtf(variant, MAX_VARIANT); buf.writeVarInt(screenProtocol); buf.writeFloat(x); buf.writeFloat(y); buf.writeVarInt(width);
         buf.writeVarInt(height);
-        RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registryAccess());
+        RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registries(), buf.ids());
         try {
             ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.encode(encoded, carried);
             if (encoded.readableBytes() > MAX_CURSOR_STACK_BYTES)
@@ -72,7 +72,7 @@ public final class ObserverRemoteCursorPayloads {
 
     private static ItemStack readStack(RegistryFriendlyByteBuf buf) {
         byte[] bytes = buf.readByteArray(MAX_CURSOR_STACK_BYTES);
-        RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), buf.registryAccess());
+        RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), buf.registries(), buf.ids());
         try {
             ItemStack stack = ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.decode(encoded);
             if (encoded.readableBytes() != 0) throw new IllegalArgumentException("Trailing Observer carried stack bytes");
