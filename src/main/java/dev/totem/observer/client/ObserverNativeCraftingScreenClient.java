@@ -447,25 +447,29 @@ public final class ObserverNativeCraftingScreenClient {
         return Math.max(min, Math.min(max, value));
     }
 
+    /** Use the vanilla widget without changing the viewer's saved recipe book preference. */
+    static void applyRecipeBookVisibility(AbstractRecipeBookScreen<?> screen, boolean visible) {
+        var component = ((AbstractRecipeBookScreenAccessor) screen).totem$getRecipeBookComponent();
+        if (component == null) return;
+        ((RecipeBookWidgetVisibilityAccessor) (Object) component).totem$setLocalVisible(visible);
+        screen.updateScreenPositions();
+        if (!visible) return;
+        var access = (RecipeBookComponentAccessor) component;
+        var page = access.totem$getRecipeBookPage();
+        if (page != null && ((RecipeBookPageAccessor) page).totem$getMinecraft() == null) {
+            access.totem$initVisuals();
+        }
+    }
+
     private static void applyRecipeBookState(AbstractRecipeBookScreen<?> screen) {
         AbstractRecipeBookScreenAccessor screenAccessor = (AbstractRecipeBookScreenAccessor) screen;
         RecipeBookComponent<?> component = screenAccessor.totem$getRecipeBookComponent();
         if (component == null) return;
         RecipeBookComponentAccessor componentAccessor = (RecipeBookComponentAccessor) component;
-        ((RecipeBookWidgetVisibilityAccessor) (Object) component).totem$setLocalVisible(remoteRecipeBookVisible);
         componentAccessor.totem$setWidthTooNarrow(remoteRecipeBookWidthTooNarrow);
-        screen.updateScreenPositions();
-        if (!remoteRecipeBookVisible) {
-            // Vanilla intentionally leaves RecipeBookPage uninitialized while hidden.
-            // Do not force local recipe state into existence for an Observer-only mirror.
-            return;
-        }
-        RecipeBookPage page = componentAccessor.totem$getRecipeBookPage();
-        if (page != null && ((RecipeBookPageAccessor) page).totem$getMinecraft() == null) {
-            // Use vanilla's production widget initialization, without toggling the local
-            // player's recipe-book setting or sending a settings packet to the server.
-            componentAccessor.totem$initVisuals();
-        }
+        applyRecipeBookVisibility(screen, remoteRecipeBookVisible);
+        if (!remoteRecipeBookVisible) return;
+        RecipeBookPage page;
         if (componentAccessor.totem$getFilterButton() != null) {
             componentAccessor.totem$getFilterButton().setValue(remoteRecipeBookFiltering);
         }

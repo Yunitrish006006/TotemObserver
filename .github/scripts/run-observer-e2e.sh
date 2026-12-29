@@ -204,6 +204,8 @@ for _ in $(seq 1 360); do
      && -f "$results/observer-native-world.png" \
      && -f "$results/observer-native-hud.png" \
      && -f "$results/observer-ready-for-container.txt" \
+     && -f "$results/observer-owned-inventory.png" \
+     && -f "$results/observer-owned-inventory-saved.txt" \
      && -f "$results/target-native-container-opened.txt" \
      && -f "$results/target-native-container-state-sent.txt" \
      && -f "$results/observer-native-container-ok.txt" \

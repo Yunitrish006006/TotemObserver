@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ObserverCursorLayoutTest {
     private static Layout chest(int width, int height) {
-        return new Layout(width, height, true, (width - 176) / 2, (height - 168) / 2);
+        return new Layout(width, height, true, (width - 176) / 2, (height - 168) / 2, false);
     }
 
     @Test void sameItemAcrossDifferentWindowSizes() {
@@ -28,7 +28,7 @@ class ObserverCursorLayoutTest {
     }
 
     @Test void recipeBookShiftAndFullCanvas() {
-        var open = new Layout(640, 360, true, 309, 96);
+        var open = new Layout(640, 360, true, 309, 96, true);
         assertEquals(248, open.projectX(325, chest(640, 360)));
         assertEquals(408, open.projectX(325, chest(960, 540)));
         assertEquals(480, Layout.full(640, 360).projectX(320, Layout.full(960, 540)));
@@ -38,8 +38,9 @@ class ObserverCursorLayoutTest {
     @Test void rejectMalformedGeometryAndPrivateItemData() {
         assertThrows(IllegalArgumentException.class, () -> Layout.full(4097, 400));
         assertThrows(IllegalArgumentException.class, () -> Layout.full(640, 0));
-        assertThrows(IllegalArgumentException.class, () -> new Layout(320, 200, true, 320, 0));
-        assertThrows(IllegalArgumentException.class, () -> new Layout(320, 200, false, 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Layout(320, 200, true, 320, 0, false));
+        assertThrows(IllegalArgumentException.class, () -> new Layout(320, 200, false, 1, 0, false));
+        assertThrows(IllegalArgumentException.class, () -> new Layout(320, 200, false, 0, 0, true));
         assertFalse(ObserverRemoteCursorPayloads.valid(1, Float.NaN, 0, 640, 360));
         assertFalse(ObserverRemoteCursorPayloads.valid(1, 640, 0, 640, 360));
         assertThrows(IllegalArgumentException.class, () -> new Carried("minecraft:stone", 100));

@@ -29,17 +29,17 @@ public final class ObserverRemoteCursorPayloads {
     }
 
     /** Full logical GUI dimensions, plus the real panel origin when a menu is present. */
-    public record Layout(int width, int height, boolean panel, int left, int top) {
+    public record Layout(int width, int height, boolean panel, int left, int top, boolean recipeBookOpen) {
         public Layout {
             if (width < 1 || width > MAX_CONTENT_SIZE || height < 1 || height > MAX_CONTENT_SIZE
                     || left < -MAX_CONTENT_SIZE || left >= width || top < -MAX_CONTENT_SIZE || top >= height
-                    || (!panel && (left != 0 || top != 0))) {
+                    || (!panel && (left != 0 || top != 0 || recipeBookOpen))) {
                 throw new IllegalArgumentException("Invalid Observer layout");
             }
         }
 
         public static Layout full(int width, int height) {
-            return new Layout(width, height, false, 0, 0);
+            return new Layout(width, height, false, 0, 0, false);
         }
 
         public int projectX(float x, Layout destination) {
@@ -93,12 +93,13 @@ public final class ObserverRemoteCursorPayloads {
                     buf.writeBoolean(value.layout.panel);
                     buf.writeShort(value.layout.left);
                     buf.writeShort(value.layout.top);
+                    buf.writeBoolean(value.layout.recipeBookOpen);
                     buf.writeUtf(value.carried.itemId, 256);
                     buf.writeVarInt(value.carried.count);
                 },
                 buf -> new State(buf.readVarInt(), buf.readVarLong(), buf.readUtf(MAX_FAMILY), buf.readUtf(MAX_VARIANT),
                         buf.readVarInt(), buf.readFloat(), buf.readFloat(),
-                        new Layout(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readShort(), buf.readShort()),
+                        new Layout(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readShort(), buf.readShort(), buf.readBoolean()),
                         new Carried(buf.readUtf(256), buf.readVarInt())));
 
         public boolean isValid() {

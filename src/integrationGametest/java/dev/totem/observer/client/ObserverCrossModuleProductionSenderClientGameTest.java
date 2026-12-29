@@ -199,8 +199,10 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             handle.applySnapshot(update);
             ItemStack carried = new ItemStack(Items.DIAMOND, 2);
             carried.set(DataComponents.CUSTOM_NAME, Component.literal("Remote carried"));
-            expectedCarried.set(carried.copy());
-            handle.applyCursor(new ObserverRemoteCursor(1, 88, 83, 176, 166, carried));
+            var display = dev.totem.observer.network.ObserverRemoteCursorPayloads.Carried.from(carried).display();
+            if (display.has(DataComponents.CUSTOM_NAME)) throw new AssertionError("Private cursor component survived");
+            expectedCarried.set(new ItemStack(Items.DIAMOND, 2));
+            handle.applyCursor(new ObserverRemoteCursor(1, 88, 83, 176, 166, display));
         });
         context.waitFor(client -> semanticApplied(client.gui.screen(), update)
                 && ObserverOwnedScreenCoordinator.renderGeneration() > renderBaseline.get(), 100);
@@ -217,7 +219,7 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             if (screen instanceof AbstractContainerScreen<?> container) {
                 ItemStack carried = container.getMenu().getCarried();
                 if (!ItemStack.matches(expectedCarried.get(), carried))
-                    throw new AssertionError(expectedClass + " lost remote carried stack components");
+                    throw new AssertionError(expectedClass + " changed the redacted remote item or count");
             }
         });
         persist(context.takeScreenshot(screenshotName), screenshotName + ".png");

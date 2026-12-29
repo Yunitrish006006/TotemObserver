@@ -29,7 +29,7 @@ public final class ObserverCursorAssertions {
         try {
             screen.getMenu().setCarried(named);
             var sample = ObserverOwnedScreenTransportClient.sample(client, identity);
-            if (sample == null || !sample.layout().panel() || sample.layout().width() != screen.width
+            if (sample == null || !sample.layout().recipeBookOpen() || !sample.layout().panel() || sample.layout().width() != screen.width
                     || sample.layout().height() != screen.height) throw new AssertionError("Missing GUI layout");
             var packet = sample.packet(1);
             ObserverRemoteCursorPayloads.State.CODEC.encode(buf, packet);
@@ -55,7 +55,7 @@ public final class ObserverCursorAssertions {
         var screen = client.gui.screen();
         var identity = ObserverVanillaScreenIdentity.classifyObserver(screen).orElseThrow();
         var local = ObserverCursorLayout.capture(screen);
-        var source = new Layout(640, 360, true, 309, 97);
+        var source = new Layout(640, 360, true, 309, 97, true);
         var packet = new ObserverRemoteCursorPayloads.State(ObserverRemoteCursorPayloads.PROTOCOL_VERSION,
                 5, identity.family(), identity.variant(), identity.protocol(), 325, 189, source, Carried.EMPTY);
         ObserverOwnedScreenTransportClient.acceptCursor(new ObserverRemoteCursorPayloads.Relay(target, packet));

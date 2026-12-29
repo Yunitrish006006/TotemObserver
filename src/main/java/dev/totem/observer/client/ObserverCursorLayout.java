@@ -1,6 +1,8 @@
 package dev.totem.observer.client;
 
 import dev.totem.observer.mixin.client.AbstractContainerScreenMenuAccessor;
+import dev.totem.observer.mixin.client.AbstractRecipeBookScreenAccessor;
+import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import dev.totem.observer.network.ObserverRemoteCursorPayloads;
 import dev.totem.observer.network.ObserverRemoteCursorPayloads.Layout;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,7 +21,9 @@ final class ObserverCursorLayout {
             int top = panel.totem$getPanelTop();
             if (left < -ObserverRemoteCursorPayloads.MAX_CONTENT_SIZE || left >= screen.width
                     || top < -ObserverRemoteCursorPayloads.MAX_CONTENT_SIZE || top >= screen.height) return null;
-            return new Layout(screen.width, screen.height, true, left, top);
+            boolean open = screen instanceof AbstractRecipeBookScreen<?>
+                    && ((AbstractRecipeBookScreenAccessor) screen).totem$getRecipeBookComponent().isVisible();
+            return new Layout(screen.width, screen.height, true, left, top, open);
         }
         return Layout.full(screen.width, screen.height);
     }

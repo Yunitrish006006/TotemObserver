@@ -9,6 +9,8 @@ import dev.totem.core.api.v1.client.observer.ObserverScreenProviders;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.observer.network.ObserverPayloads;
 import dev.totem.observer.network.ObserverRemoteCursorPayloads;
+import dev.totem.observer.network.ObserverNativeScreenPayloads;
+import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -103,6 +105,12 @@ public final class ObserverOwnedScreenCoordinator {
         if (!cursorMatchesCurrentScreen()) {
             clearCursor();
             return;
+        }
+        // Owners may wrap a real InventoryScreen without a dedicated recipe-book field.
+        if (!ObserverNativeScreenPayloads.FAMILY_CRAFTING.equals(family)
+                && screen instanceof AbstractRecipeBookScreen<?> recipeScreen
+                && layout.recipeBookOpen() != state.layout().recipeBookOpen()) {
+            ObserverNativeCraftingScreenClient.applyRecipeBookVisibility(recipeScreen, state.layout().recipeBookOpen());
         }
         // Supply providers with the same local logical point used by vanilla hover and tooltips.
         var cursor = new ObserverRemoteCursor(state.sequence(), renderMouseX(-1), renderMouseY(-1),
