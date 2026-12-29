@@ -372,8 +372,8 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
 
     private static void malformedThenRecover(ClientGameTestContext context) {
         UUID target = UUID.randomUUID();
-        applySession(true, target);
-        var invalid = new ObserverScreenSnapshot("automata_copper_golem", "", 1, 100,
+        context.runOnClient(client -> applySession(true, target));
+        var invalid = new ObserverScreenSnapshot("automata_copper_golem", "", AutomataObserverScreenProvider.PROTOCOL_VERSION, 100,
                 Component.literal("Invalid"), List.of(), new int[0], java.util.Map.of(), new byte[]{1, 2, 3});
         context.runOnClient(client -> ObserverOwnedScreenCoordinator.open(invalid));
         context.waitFor(client -> client.gui.screen() != null
@@ -391,7 +391,7 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
 
     private static void supportsFailureThenRecover(ClientGameTestContext context) {
         UUID target = UUID.randomUUID();
-        applySession(true, target);
+        context.runOnClient(client -> applySession(true, target));
         Screen source = context.computeOnClient(client -> ObserverAutomataIntegrationFixture.create(
                 client.player.getInventory(), UUID.randomUUID()));
         var production = new AutomataObserverScreenProvider();

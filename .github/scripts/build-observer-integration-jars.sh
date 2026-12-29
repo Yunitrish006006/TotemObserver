@@ -47,7 +47,7 @@ assert_production_jar() {
 assert_checkout TotemCore 40f14c18fb1261c3530e46bd6355a656b75dd4bb 0.7.25
 assert_checkout TotemExcavation e3296d0d3014c5c6e25ac2768ff81d77b48f3459 0.1.17
 assert_checkout TotemRemnant 7b614957c96937ae94e2d6ddfb9535f83e417997 0.2.33
-assert_checkout TotemAutomata 3d40b56d3762916ea284d7c4fa41a44b3ea8a254 0.1.29
+assert_checkout TotemAutomata c6d8f90ef981726b757be34a32f09ebded11b785 0.1.29
 assert_checkout TotemNexus 68a16ffb801173c91effd223dd4903efe5d86f61 0.3.33
 assert_checkout TotemVillagers e74eddf5335c95f371d489ded50a299aa30eeb51 0.1.41
 assert_checkout TotemLocksmith 527ac76a9de1c432376e5741caf537950dc1c66c 0.1.14

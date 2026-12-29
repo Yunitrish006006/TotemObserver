@@ -30,6 +30,7 @@ public final class ObserverOwnedScreenTransportClient {
     private static long lastCursorNanos;
     private static final long CURSOR_REFRESH_NANOS = 500_000_000L;
     private static CursorSample lastCursor;
+    private static boolean initialRefreshPending;
     private static Screen sampledScreen;
 
     record CursorSample(ObserverVanillaScreenIdentity.Identity identity, Layout layout,
@@ -125,8 +126,12 @@ public final class ObserverOwnedScreenTransportClient {
         long now = System.nanoTime();
         if (now - lastCursorNanos < 1_000_000_000L / ObserverRemoteCursorPayloads.MAX_UPDATES_PER_SECOND) return;
         CursorSample sample = sample(minecraft, identity);
-        if (sample == null || (sample.equals(lastCursor) && now - lastCursorNanos < CURSOR_REFRESH_NANOS)) return;
+        // A newly joined viewer can receive the first cursor during the 100 ms snapshot throttle.
+        // Repeat once after a full snapshot interval, even if the pointer has stayed still.
+        long refresh = initialRefreshPending ? SNAPSHOT_INTERVAL_NANOS + 50_000_000L : CURSOR_REFRESH_NANOS;
+        if (sample == null || (sample.equals(lastCursor) && now - lastCursorNanos < refresh)) return;
         ClientPlayNetworking.send(sample.packet(++cursorSequence));
+        initialRefreshPending = lastCursor == null || !lastCursor.identity().equals(sample.identity());
         lastCursorNanos = now;
         lastCursor = sample;
     }
