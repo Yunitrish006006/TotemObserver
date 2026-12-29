@@ -74,9 +74,8 @@ public final class ObserverRemnantBackpackE2eBridge implements ClientModInitiali
             if (screen.getMenu().getRowCount() != 8 || screen.getMenu().upgradeSlotCount() != 4
                     || screen.getMenu().getItems().get(18).getCount() != 13
                     || screen.getMenu().getCarried().getCount() != 5
-                    || screen.getMenu().getCarried().get(net.minecraft.core.component.DataComponents.CUSTOM_NAME) == null
-                    || !"Remote Cursor Diamond".equals(screen.getMenu().getCarried()
-                    .get(net.minecraft.core.component.DataComponents.CUSTOM_NAME).getString())) {
+                    || !screen.getMenu().getCarried().is(net.minecraft.world.item.Items.DIAMOND)
+                    || screen.getMenu().getCarried().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
                 fail("Remnant backpack production Screen did not apply the later snapshot");
                 return;
             }

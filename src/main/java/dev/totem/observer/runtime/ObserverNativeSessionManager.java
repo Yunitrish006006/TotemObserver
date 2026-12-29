@@ -143,6 +143,7 @@ public final class ObserverNativeSessionManager {
         long capability = ObserverNativeScreenPayloads.capabilityForFamily(payload.familyId());
         if (!validContainer(payload) || capability == 0L || !targetSupports(target, capability)
                 || nativeObserverCount(target.getUUID()) == 0 || !acceptScreenSequence(target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), payload.screenClass(), payload.protocolVersion());
         relayToNativeObservers(target, ObserverNativeScreenPayloads.ContainerRelay.TYPE,
                 new ObserverNativeScreenPayloads.ContainerRelay(target.getUUID(), payload.protocolVersion(), payload.sequence(),
                         payload.open(), payload.familyId(), payload.screenClass(), payload.title(), payload.contentWidth(),
@@ -154,6 +155,7 @@ public final class ObserverNativeSessionManager {
         if (!validFurnace(payload) || capability != ObserverNativeScreenPayloads.CAPABILITY_FURNACE
                 || !targetSupports(target, capability) || nativeObserverCount(target.getUUID()) == 0
                 || !acceptScreenSequence(target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), payload.screenClass(), payload.protocolVersion());
         relayToNativeObservers(target, ObserverNativeScreenPayloads.FurnaceRelay.TYPE,
                 new ObserverNativeScreenPayloads.FurnaceRelay(target.getUUID(), payload.protocolVersion(), payload.sequence(),
                         payload.open(), payload.familyId(), payload.screenClass(), payload.title(), payload.contentWidth(),
@@ -166,6 +168,7 @@ public final class ObserverNativeSessionManager {
         if (!validBook(payload) || capability != ObserverNativeScreenPayloads.CAPABILITY_BOOK
                 || !targetSupports(target, capability) || nativeObserverCount(target.getUUID()) == 0
                 || !acceptSequence(LAST_BOOK_SEQUENCE_BY_TARGET, target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), payload.variant(), payload.protocolVersion());
         relayToNativeObservers(target, ObserverBookScreenPayloads.BookRelay.TYPE,
                 new ObserverBookScreenPayloads.BookRelay(target.getUUID(), payload.protocolVersion(), payload.sequence(),
                         payload.open(), payload.familyId(), payload.variant(), payload.screenClass(), payload.title(),
@@ -177,6 +180,7 @@ public final class ObserverNativeSessionManager {
         if (!validCrafting(payload) || capability != ObserverNativeScreenPayloads.CAPABILITY_CRAFTING
                 || !targetSupports(target, capability) || nativeObserverCount(target.getUUID()) == 0
                 || !acceptSequence(LAST_CRAFTING_SEQUENCE_BY_TARGET, target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), payload.variant(), payload.protocolVersion());
         relayToNativeObservers(target, ObserverCraftingScreenPayloads.CraftingRelay.TYPE,
                 ObserverCraftingScreenPayloads.relay(target.getUUID(), payload), capability);
     }
@@ -186,6 +190,7 @@ public final class ObserverNativeSessionManager {
         if (!validMerchant(payload) || capability != ObserverNativeScreenPayloads.CAPABILITY_MERCHANT
                 || !targetSupports(target, capability) || nativeObserverCount(target.getUUID()) == 0
                 || !acceptSequence(LAST_MERCHANT_SEQUENCE_BY_TARGET, target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), payload.variant(), payload.protocolVersion());
         relayToNativeObservers(target, ObserverMerchantScreenPayloads.MerchantRelay.TYPE,
                 new ObserverMerchantScreenPayloads.MerchantRelay(target.getUUID(), payload.protocolVersion(), payload.sequence(),
                         payload.open(), payload.familyId(), payload.variant(), payload.screenClass(), payload.title(),
@@ -198,6 +203,7 @@ public final class ObserverNativeSessionManager {
         if (!validAnvil(payload) || capability != ObserverNativeScreenPayloads.CAPABILITY_ANVIL
                 || !targetSupports(target, capability) || nativeObserverCount(target.getUUID()) == 0
                 || !acceptSequence(LAST_ANVIL_SEQUENCE_BY_TARGET, target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), "", payload.protocolVersion());
         relayToNativeObservers(target, ObserverAnvilScreenPayloads.AnvilRelay.TYPE,
                 new ObserverAnvilScreenPayloads.AnvilRelay(target.getUUID(), payload.protocolVersion(), payload.sequence(),
                         payload.open(), payload.familyId(), payload.screenClass(), payload.title(), payload.itemName(),
@@ -209,6 +215,7 @@ public final class ObserverNativeSessionManager {
         if (!validEnchanting(payload) || capability != ObserverNativeScreenPayloads.CAPABILITY_ENCHANTING
                 || !targetSupports(target, capability) || nativeObserverCount(target.getUUID()) == 0
                 || !acceptSequence(LAST_ENCHANTING_SEQUENCE_BY_TARGET, target.getUUID(), payload.sequence())) return;
+        ObserverScreenSessions.update(target.getUUID(), payload.open(), payload.familyId(), "", payload.protocolVersion());
         relayToNativeObservers(target, ObserverEnchantingScreenPayloads.EnchantingRelay.TYPE,
                 new ObserverEnchantingScreenPayloads.EnchantingRelay(target.getUUID(), payload.protocolVersion(), payload.sequence(),
                         payload.open(), payload.familyId(), payload.screenClass(), payload.title(), payload.playerLevel(),

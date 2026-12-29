@@ -72,14 +72,28 @@ class ObserverOwnedScreenProtocolTest {
     }
 
     @Test
-    void legacyNexusProtocolRemainsSupportedAlongsideDetailZoomProtocol() {
-        assertEquals(3, ObserverOwnedScreenProtocols.expected("nexus"));
-        assertEquals(java.util.Set.of(3, 4, 5), ObserverOwnedScreenProtocols.supported("nexus"));
+    void currentNexusRouteProtocolRetainsLegacyCompatibility() {
+        assertEquals(7, ObserverOwnedScreenProtocols.expected("nexus"));
+        assertEquals(java.util.Set.of(3, 4, 5, 6, 7), ObserverOwnedScreenProtocols.supported("nexus"));
         assertTrue(ObserverOwnedScreenProtocols.accepts("nexus", 3));
         assertTrue(ObserverOwnedScreenProtocols.accepts("nexus", 4));
         assertTrue(ObserverOwnedScreenProtocols.accepts("nexus", 5));
-        assertFalse(ObserverOwnedScreenProtocols.accepts("nexus", 6));
+        assertTrue(ObserverOwnedScreenProtocols.accepts("nexus", 6));
+        assertTrue(ObserverOwnedScreenProtocols.accepts("nexus", 7));
+        assertFalse(ObserverOwnedScreenProtocols.accepts("nexus", 8));
         assertFalse(ObserverOwnedScreenProtocols.accepts("nexus", 2));
         assertFalse(ObserverOwnedScreenProtocols.accepts("alchemy_cauldron", 1));
+    }
+
+    @Test
+    void automataGatheringStrategyProtocolIsAdvertisedWithV1Compatibility() {
+        assertEquals(2, ObserverOwnedScreenProtocols.expected("automata_copper_golem"));
+        assertEquals(java.util.Set.of(1, 2), ObserverOwnedScreenProtocols.supported("automata_copper_golem"));
+        assertTrue(ObserverOwnedScreenProtocols.accepts("automata_copper_golem", 1));
+        assertTrue(ObserverOwnedScreenProtocols.accepts("automata_copper_golem", 2));
+        assertFalse(ObserverOwnedScreenProtocols.accepts("automata_copper_golem", 3));
+        assertTrue(ObserverOwnedScreenProtocols.advertisesSupported("automata_copper_golem", version -> version == 1));
+        assertTrue(ObserverOwnedScreenProtocols.advertisesSupported("automata_copper_golem", version -> version == 2));
+        assertFalse(ObserverOwnedScreenProtocols.advertisesSupported("automata_copper_golem", version -> version == 3));
     }
 }

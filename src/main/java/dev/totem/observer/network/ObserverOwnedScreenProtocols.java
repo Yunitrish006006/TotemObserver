@@ -2,6 +2,7 @@ package dev.totem.observer.network;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 /**
  * Frozen compatibility table for feature-specific transports that predate the generic
@@ -15,13 +16,14 @@ import java.util.Set;
 public final class ObserverOwnedScreenProtocols {
     private static final Map<String, Integer> EXPECTED = Map.of(
             "remnant_backpack", 1,
-            "automata_copper_golem", 1,
-            "nexus", 3,
+            "automata_copper_golem", 2,
+            "nexus", 7,
             "nexus_death_node_admin", 1,
             "locksmith_management", 1,
             "villagers_woodcutter", 1);
     private static final Map<String, Set<Integer>> COMPATIBLE = Map.of(
-            "nexus", Set.of(3, 4, 5));
+            "automata_copper_golem", Set.of(1, 2),
+            "nexus", Set.of(3, 4, 5, 6, 7));
 
     private ObserverOwnedScreenProtocols() { }
 
@@ -38,5 +40,10 @@ public final class ObserverOwnedScreenProtocols {
 
     public static boolean accepts(String familyId, int screenProtocol) {
         return screenProtocol > 0 && supported(familyId).contains(screenProtocol);
+    }
+
+    /** Returns whether an advertised provider matches any protocol accepted for this legacy family. */
+    public static boolean advertisesSupported(String familyId, IntPredicate advertisesProtocol) {
+        return supported(familyId).stream().anyMatch(advertisesProtocol::test);
     }
 }

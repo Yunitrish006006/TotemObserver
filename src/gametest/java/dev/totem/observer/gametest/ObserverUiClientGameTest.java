@@ -1,6 +1,8 @@
 package dev.totem.observer.gametest;
 
 import dev.totem.observer.client.ObserverNativeBookScreenClient;
+import dev.totem.observer.client.ObserverCursorAssertions;
+import dev.totem.observer.network.ObserverRemoteCursorPayloads;
 import dev.totem.observer.client.ObserverNativeClient;
 import dev.totem.observer.client.ObserverNativeCraftingScreenClient;
 import dev.totem.observer.client.ObserverNativeScreenClient;
@@ -103,9 +105,10 @@ public final class ObserverUiClientGameTest implements FabricClientGameTest {
             boolean valid = (boolean) invokeResult(ObserverNativeSessionManager.class, "validCrafting",
                     new Class<?>[]{ObserverCraftingScreenPayloads.CraftingState.class}, state);
             if (!valid) throw new AssertionError("Real player inventory sender state failed server validation");
+            ObserverCursorAssertions.verifySource(minecraft, screen);
             captured.set(state);
             minecraft.setScreenAndShow(null);
-            applySession(true, targetId, ObserverNativeScreenPayloads.CAPABILITY_CRAFTING);
+            applySession(true, targetId, ObserverNativeScreenPayloads.CAPABILITY_CRAFTING | ObserverRemoteCursorPayloads.CAPABILITY);
             invoke(ObserverNativeCraftingScreenClient.class, "acceptRelay",
                     new Class<?>[]{ObserverCraftingScreenPayloads.CraftingRelay.class},
                     ObserverCraftingScreenPayloads.relay(targetId, state));
@@ -120,6 +123,8 @@ public final class ObserverUiClientGameTest implements FabricClientGameTest {
                 && minecraft.gui.screen().getClass().getName().contains("ObserverInventoryScreen"), 100);
         context.waitFor(minecraft -> getStaticLong(
                 ObserverNativeCraftingScreenClient.class, "extractedFrames") > 0L, 100);
+        context.runOnClient(client -> ObserverCursorAssertions.verifyProjection(client, targetId));
+        context.waitTicks(2);
         persistForCi(context.takeScreenshot("observer-ui-native-player-inventory-screen"),
                 "observer-ui-native-player-inventory-screen.png");
         context.runOnClient(minecraft -> {

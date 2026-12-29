@@ -8,6 +8,8 @@ import dev.totem.core.api.v1.client.observer.ObserverScreenProvider;
 import dev.totem.core.api.v1.client.observer.ObserverScreenProviders;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.observer.network.ObserverPayloads;
+import dev.totem.observer.network.ObserverRemoteCursorPayloads;
+import net.minecraft.client.gui.screens.Screen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -25,24 +27,27 @@ public final class ObserverOwnedScreenCoordinator {
     private static String activeVariant = "";
     private static int activeProtocol;
     private static String dispatchedFamily = "";
-    private static ObserverRemoteCursor remoteCursor;
-    private static String remoteCursorFamily = "";
-    private static String remoteCursorVariant = "";
-    private static int remoteCursorProtocol;
+    private static ObserverRemoteCursorPayloads.State remoteCursor;
+    private static Screen cursorScreen;
     private static long renderGeneration;
     private static long activeSnapshotRenderBaseline;
     private static final java.util.Map<String, Long> INVALID_LOG_NANOS = new java.util.HashMap<>();
 
     private ObserverOwnedScreenCoordinator() { }
 
+    /** Capture, capability negotiation and reconstruction share one Core discovery result. */
+    static Map<String, ObserverScreenProvider> providers() {
+        if (providers == null) providers = ObserverScreenProviders.discover();
+        return providers;
+    }
+
     public static boolean open(ObserverScreenSnapshot snapshot) {
         if (!dispatchedFamily.isEmpty() && !dispatchedFamily.equals(snapshot.familyId())) {
             close(dispatchedFamily);
         }
-        if (providers == null) providers = ObserverScreenProviders.discover();
         ObserverScreenProvider provider;
         try {
-            provider = ObserverScreenProviders.compatible(providers, snapshot).orElse(null);
+            provider = ObserverScreenProviders.compatible(providers(), snapshot).orElse(null);
         } catch (RuntimeException invalid) {
             invalidProviderState(snapshot, invalid);
             return false;
@@ -86,13 +91,23 @@ public final class ObserverOwnedScreenCoordinator {
         return true;
     }
 
-    public static void applyCursor(String family, String variant, int protocol, ObserverRemoteCursor cursor) {
-        remoteCursor = cursor;
-        remoteCursorFamily = family;
-        remoteCursorVariant = variant;
-        remoteCursorProtocol = protocol;
-        if (active != null && activeFamily.equals(family) && activeVariant.equals(variant)
-                && activeProtocol == protocol) {
+    static void applyCursor(ObserverRemoteCursorPayloads.State state) {
+        Screen screen = Minecraft.getInstance().gui.screen();
+        if (!isReadOnlyObserverScreen(screen)) return;
+        var layout = ObserverCursorLayout.capture(screen);
+        if (layout == null) return;
+        remoteCursor = state;
+        cursorScreen = screen;
+        String family = state.familyId(), variant = state.variant();
+        int protocol = state.screenProtocol();
+        if (!cursorMatchesCurrentScreen()) {
+            clearCursor();
+            return;
+        }
+        // Supply providers with the same local logical point used by vanilla hover and tooltips.
+        var cursor = new ObserverRemoteCursor(state.sequence(), renderMouseX(-1), renderMouseY(-1),
+                layout.width(), layout.height(), state.carried().display());
+        if (active != null && screen == active.screen()) {
             try {
                 active.applyCursor(cursor);
             } catch (RuntimeException invalid) {
@@ -117,23 +132,25 @@ public final class ObserverOwnedScreenCoordinator {
             Minecraft.getInstance().setScreenAndShow(null);
         }
         active = null; activeFamily = ""; activeVariant = ""; activeProtocol = 0;
-        remoteCursor = null;
-        remoteCursorFamily = "";
-        remoteCursorVariant = "";
-        remoteCursorProtocol = 0;
+        clearCursor();
         activeSnapshotRenderBaseline = renderGeneration;
+    }
+
+    static void clearCursor() {
+        remoteCursor = null;
+        cursorScreen = null;
     }
 
     public static int renderMouseX(int local) {
         if (!cursorMatchesCurrentScreen()) return local;
-        var screen = Minecraft.getInstance().gui.screen();
-        return (int)Math.round(remoteCursor.screenX(0, screen.width));
+        var layout = ObserverCursorLayout.capture(cursorScreen);
+        return layout == null ? local : remoteCursor.layout().projectX(remoteCursor.x(), layout);
     }
 
     public static int renderMouseY(int local) {
         if (!cursorMatchesCurrentScreen()) return local;
-        var screen = Minecraft.getInstance().gui.screen();
-        return (int)Math.round(remoteCursor.screenY(0, screen.height));
+        var layout = ObserverCursorLayout.capture(cursorScreen);
+        return layout == null ? local : remoteCursor.layout().projectY(remoteCursor.y(), layout);
     }
 
     public static boolean hasRemoteCursor() {
@@ -152,14 +169,17 @@ public final class ObserverOwnedScreenCoordinator {
     }
 
     private static boolean cursorMatchesCurrentScreen() {
-        if (remoteCursor == null || remoteCursorFamily.isEmpty()) return false;
+        if (remoteCursor == null || !ObserverNativeClient.observerSessionActive()) return false;
         var screen = Minecraft.getInstance().gui.screen();
-        if (active != null && screen == active.screen()) return activeFamily.equals(remoteCursorFamily)
-                && activeVariant.equals(remoteCursorVariant) && activeProtocol == remoteCursorProtocol;
+        if (screen == null || screen != cursorScreen) return false;
+        if (active != null && screen == active.screen()) {
+            return activeFamily.equals(remoteCursor.familyId()) && activeVariant.equals(remoteCursor.variant())
+                    && activeProtocol == remoteCursor.screenProtocol();
+        }
         return ObserverVanillaScreenIdentity.classifyObserver(screen)
-                .map(identity -> identity.family().equals(remoteCursorFamily)
-                        && identity.variant().equals(remoteCursorVariant)
-                        && identity.protocol() == remoteCursorProtocol).orElse(false);
+                .map(identity -> identity.family().equals(remoteCursor.familyId())
+                        && identity.variant().equals(remoteCursor.variant())
+                        && identity.protocol() == remoteCursor.screenProtocol()).orElse(false);
     }
 
     public static boolean isActive(String familyId, String variant, int protocol) {

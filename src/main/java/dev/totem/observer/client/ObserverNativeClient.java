@@ -129,6 +129,7 @@ public final class ObserverNativeClient {
     }
 
     private static void applyControl(ObserverNativePayloads.NativeControl payload) {
+        ObserverOwnedScreenTransportClient.requestCursorRefresh();
         targetStateEnabled = payload.enabled()
                 && payload.protocolVersion() == ObserverNativePayloads.PROTOCOL_VERSION;
         targetProtocolVersion = targetStateEnabled ? payload.protocolVersion() : 0;
@@ -142,6 +143,7 @@ public final class ObserverNativeClient {
     private static void applySession(ObserverNativePayloads.NativeSession payload) {
         net.minecraft.client.KeyMapping.releaseAll();
         ObserverRemoteSequenceTracker.beginSession();
+        ObserverOwnedScreenCoordinator.clearCursor();
         observerSessionActive = payload.active()
                 && payload.protocolVersion() == ObserverNativePayloads.PROTOCOL_VERSION;
         observerProtocolVersion = observerSessionActive ? payload.protocolVersion() : 0;
@@ -173,7 +175,10 @@ public final class ObserverNativeClient {
     }
 
     private static void clearObserverSession() {
+        ObserverOwnedScreenTransportClient.disconnect();
+        targetStateEnabled = false;
         ObserverRemoteSequenceTracker.beginSession();
+        ObserverOwnedScreenCoordinator.clearCursor();
         observerSessionActive = false;
         observerProtocolVersion = 0;
         observerScreenCapabilities = 0L;

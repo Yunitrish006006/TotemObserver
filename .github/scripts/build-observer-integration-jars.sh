@@ -62,7 +62,7 @@ excavation_jar="$lockstep_root/TotemExcavation/build/libs/totem-excavation-0.1.1
 assert_production_jar "$excavation_jar" totem-excavation 0.1.17
 
 "$wrapper" -p "$lockstep_root/TotemRemnant" \
-  -PtotemCoreJar="$core_jar" jar --no-daemon --stacktrace
+  -PtotemCoreJar="$core_jar" remapJar --no-daemon --stacktrace
 remnant_jar="$lockstep_root/TotemRemnant/build/libs/totem-remnant-0.2.33.jar"
 assert_production_jar "$remnant_jar" totem-remnant 0.2.33
 

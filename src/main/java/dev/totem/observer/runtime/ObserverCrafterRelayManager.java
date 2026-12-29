@@ -29,6 +29,7 @@ public final class ObserverCrafterRelayManager {
         long last = LAST_SEQUENCE_BY_TARGET.getOrDefault(targetId, -1L);
         if (payload.sequence() <= last) return;
         LAST_SEQUENCE_BY_TARGET.put(targetId, payload.sequence());
+        ObserverScreenSessions.update(targetId, payload.open(), payload.familyId(), "", payload.protocolVersion());
         MinecraftServer server = target.level().getServer();
         var relay = ObserverCrafterScreenPayloads.relay(targetId, payload);
         for (Map.Entry<UUID, UUID> entry : targetByObserver().entrySet()) {

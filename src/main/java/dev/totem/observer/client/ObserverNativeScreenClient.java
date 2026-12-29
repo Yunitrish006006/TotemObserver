@@ -504,6 +504,8 @@ public final class ObserverNativeScreenClient {
             return;
         }
 
+        boolean changedMenu = remoteContainerOpen && (!remoteScreenClass.equals(payload.screenClass())
+                || !remoteTitle.equals(payload.title()) || remoteSlots.size() != payload.slots().size());
         clearRemoteFurnace();
         remoteContainerOpen = true;
         remoteScreenClass = payload.screenClass();
@@ -513,6 +515,7 @@ public final class ObserverNativeScreenClient {
         remoteMouseX = payload.mouseX();
         remoteMouseY = payload.mouseY();
         remoteSlots = List.copyOf(payload.slots());
+        if (changedMenu) replaceNativeScreen(createContainerScreen());
         ensureContainerScreen();
     }
 

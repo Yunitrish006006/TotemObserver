@@ -206,7 +206,7 @@ afterEvaluate {
         dependsOn(classpathProducers)
         def originals = classpath.files.toList()
         def copies = originals.collect { file ->
-            if (file.absolutePath.contains('/net.fabricmc.fabric-api/') && file.name.endsWith('.jar')) {
+            if (file.absolutePath.replace(File.separatorChar, '/' as char).contains('/net.fabricmc.fabric-api/') && file.name.endsWith('.jar')) {
                 namedRuntimeSources.add(file)
                 return namedRuntimeCopyFor(file)
             }

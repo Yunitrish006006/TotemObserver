@@ -16,15 +16,15 @@ public abstract class ObserverReadOnlyScreenCursorMixin {
      */
     @WrapMethod(method = "extractRenderStateWithTooltipAndSubtitles")
     private void totem$remoteCursorOverlay(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        if (!ObserverOwnedScreenCoordinator.hasRemoteCursor()) {
+        if (!ObserverOwnedScreenCoordinator.isReadOnlyObserverScreen(this)) {
             original.call(graphics);
             ObserverOwnedScreenCoordinator.recordRenderedFrame(this);
             return;
         }
         var mouse = (GuiGraphicsExtractorMouseAccessor) (Object) graphics;
         int localX = mouse.totem$getMouseX(), localY = mouse.totem$getMouseY();
-        mouse.totem$setMouseX(ObserverOwnedScreenCoordinator.renderMouseX(localX));
-        mouse.totem$setMouseY(ObserverOwnedScreenCoordinator.renderMouseY(localY));
+        mouse.totem$setMouseX(ObserverOwnedScreenCoordinator.renderMouseX(-10000));
+        mouse.totem$setMouseY(ObserverOwnedScreenCoordinator.renderMouseY(-10000));
         try {
             original.call(graphics);
             ObserverOwnedScreenCoordinator.recordRenderedFrame(this);
