@@ -75,6 +75,7 @@ public final class ObserverLoomScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverLoomScreenPayloads.LoomRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverLoomScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverLoomScreenClient::tick);
     }
 
@@ -82,10 +83,15 @@ public final class ObserverLoomScreenClient {
         return screen instanceof LoomScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 

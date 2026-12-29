@@ -84,6 +84,7 @@ public final class ObserverStatsScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverStatsScreenPayloads.StatsRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverStatsScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverStatsScreenClient::tick);
     }
 
@@ -93,6 +94,11 @@ public final class ObserverStatsScreenClient {
 
     public static boolean hasRemoteScreen() {
         return remoteOpen && ObserverNativeClient.observerSessionActive();
+    }
+
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
     }
 
     private static void tick(Minecraft minecraft) {
@@ -107,8 +113,7 @@ public final class ObserverStatsScreenClient {
 
         if (!ObserverNativeClient.observerSessionActive()) {
             if (remoteOpen || minecraft.gui.screen() instanceof ObserverStatsScreen) {
-                clearRemote();
-                closeObserverScreen();
+                endSession();
             }
         } else if (remoteOpen) {
             ensureObserverScreen();

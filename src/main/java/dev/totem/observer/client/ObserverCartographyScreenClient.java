@@ -44,6 +44,7 @@ public final class ObserverCartographyScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverCartographyScreenPayloads.CartographyRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverCartographyScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverCartographyScreenClient::tick);
     }
 
@@ -51,10 +52,15 @@ public final class ObserverCartographyScreenClient {
         return screen instanceof CartographyTableScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 

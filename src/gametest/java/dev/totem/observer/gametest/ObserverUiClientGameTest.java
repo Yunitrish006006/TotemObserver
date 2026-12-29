@@ -129,9 +129,20 @@ public final class ObserverUiClientGameTest implements FabricClientGameTest {
                 "observer-ui-native-player-inventory-screen.png");
         context.runOnClient(minecraft -> {
             var state = captured.get();
+            // Switch with no tick and no close snapshot from the old target.
+            applySession(false, new UUID(0L, 0L), 0L);
+            UUID replacement = UUID.randomUUID();
+            applySession(true, replacement, ObserverNativeScreenPayloads.CAPABILITY_CRAFTING);
+            if (minecraft.gui.screen() != null || getStaticBoolean(ObserverNativeCraftingScreenClient.class, "remoteOpen")
+                    || dev.totem.observer.client.ObserverOwnedScreenCoordinator.hasRemoteCursor()) {
+                throw new AssertionError("Previous inventory survived a target switch");
+            }
             invoke(ObserverNativeCraftingScreenClient.class, "acceptRelay",
                     new Class<?>[]{ObserverCraftingScreenPayloads.CraftingRelay.class},
-                    ObserverCraftingScreenPayloads.relay(targetId,
+                    ObserverCraftingScreenPayloads.relay(replacement, state));
+            invoke(ObserverNativeCraftingScreenClient.class, "acceptRelay",
+                    new Class<?>[]{ObserverCraftingScreenPayloads.CraftingRelay.class},
+                    ObserverCraftingScreenPayloads.relay(replacement,
                             ObserverCraftingScreenPayloads.closed(state.sequence() + 1)));
             applySession(false, new UUID(0L, 0L), 0L);
             minecraft.player.removeEffect(MobEffects.SPEED);

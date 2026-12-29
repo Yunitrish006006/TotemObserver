@@ -77,6 +77,11 @@ public final class ObserverOwnedScreenTransportClient {
         }
     }
 
+    static void endSession() {
+        observerFamily = "";
+        ObserverOwnedScreenCoordinator.endSession();
+    }
+
     static void disconnect() {
         providersAdvertised = false;
         ownershipScreen = sampledScreen = null;

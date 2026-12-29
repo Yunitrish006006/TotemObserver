@@ -131,11 +131,17 @@ public final class ObserverBrewingScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverBrewingScreenPayloads.BrewingRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverBrewingScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverBrewingScreenClient::tick);
     }
 
     public static boolean isBrewingScreen(Screen screen) {
         return screen != null && ObserverBrewingScreenPayloads.SCREEN_CLASS.equals(screen.getClass().getName());
+    }
+
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
     }
 
     private static void tick(Minecraft minecraft) {
@@ -145,8 +151,7 @@ public final class ObserverBrewingScreenClient {
             tickTarget(minecraft);
         }
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
         } else if (remoteOpen) {
             ensureObserverScreen();
         }

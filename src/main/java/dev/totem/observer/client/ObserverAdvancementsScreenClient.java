@@ -71,6 +71,7 @@ public final class ObserverAdvancementsScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverAdvancementsScreenPayloads.AdvancementsRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverAdvancementsScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverAdvancementsScreenClient::tick);
     }
 
@@ -80,6 +81,11 @@ public final class ObserverAdvancementsScreenClient {
 
     public static boolean hasRemoteScreen() {
         return remoteOpen && ObserverNativeClient.observerSessionActive();
+    }
+
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
     }
 
     private static void tick(Minecraft minecraft) {
@@ -95,8 +101,7 @@ public final class ObserverAdvancementsScreenClient {
 
         if (!ObserverNativeClient.observerSessionActive()) {
             if (remoteOpen || minecraft.gui.screen() instanceof ObserverAdvancementsScreen) {
-                clearRemote();
-                closeObserverScreen();
+                endSession();
             }
         } else if (remoteOpen) {
             ensureObserverScreen();

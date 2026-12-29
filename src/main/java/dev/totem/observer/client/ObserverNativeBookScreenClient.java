@@ -61,6 +61,7 @@ public final class ObserverNativeBookScreenClient {
                 ObserverBookScreenPayloads.BookRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeBookScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeBookScreenClient::tick);
     }
 
@@ -79,6 +80,11 @@ public final class ObserverNativeBookScreenClient {
         return extractedFrames;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetBookOpen = false;
@@ -88,8 +94,7 @@ public final class ObserverNativeBookScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
 

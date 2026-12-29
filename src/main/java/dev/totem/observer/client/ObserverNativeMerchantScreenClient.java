@@ -59,6 +59,7 @@ public final class ObserverNativeMerchantScreenClient {
                 ObserverMerchantScreenPayloads.MerchantRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeMerchantScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeMerchantScreenClient::tick);
     }
 
@@ -78,6 +79,11 @@ public final class ObserverNativeMerchantScreenClient {
         return extractedFrames;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetOpen = false;
@@ -87,8 +93,7 @@ public final class ObserverNativeMerchantScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
         if (remoteOpen) {

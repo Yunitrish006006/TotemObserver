@@ -119,6 +119,7 @@ public final class ObserverGrindstoneScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverGrindstoneScreenPayloads.GrindstoneRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverGrindstoneScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverGrindstoneScreenClient::tick);
     }
 
@@ -126,10 +127,15 @@ public final class ObserverGrindstoneScreenClient {
         return screen != null && ObserverGrindstoneScreenPayloads.SCREEN_CLASS.equals(screen.getClass().getName());
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 

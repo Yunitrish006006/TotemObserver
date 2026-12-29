@@ -44,6 +44,10 @@ public final class ObserverNativeSessionManager {
 
     private ObserverNativeSessionManager() {}
 
+    static boolean isObserving(UUID id) {
+        return TARGET_BY_OBSERVER.containsKey(id);
+    }
+
     public static boolean supports(ServerPlayer observer, ServerPlayer target) {
         return ServerPlayNetworking.canSend(observer, ObserverNativePayloads.NativeSession.TYPE)
                 && ServerPlayNetworking.canSend(observer, ObserverNativePayloads.NativeViewRelay.TYPE)
@@ -108,6 +112,7 @@ public final class ObserverNativeSessionManager {
 
     /** Read-only session query used by relays; internal map ownership stays here. */
     static List<UUID> observerIdsForTarget(UUID targetId, long requiredCapability) {
+        if (isObserving(targetId)) return List.of();
         java.util.ArrayList<UUID> result = new java.util.ArrayList<>();
         for (Map.Entry<UUID, UUID> entry : TARGET_BY_OBSERVER.entrySet()) {
             if (targetId.equals(entry.getValue()) && ObserverNativeScreenPayloads.supports(

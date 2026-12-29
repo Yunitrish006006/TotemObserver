@@ -37,12 +37,19 @@ public final class ObserverHorseScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverHorseScreenPayloads.HorseRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> accept(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverHorseScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverHorseScreenClient::tick);
+    }
+
+    private static void endSession() {
+        remoteOpen = false;
+        remote = null;
+        closeObserverScreen();
     }
 
     private static void tick(Minecraft minecraft) {
         tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { remoteOpen = false; closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 

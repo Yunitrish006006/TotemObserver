@@ -54,6 +54,7 @@ public final class ObserverStonecutterScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverStonecutterScreenPayloads.StonecutterRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverStonecutterScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverStonecutterScreenClient::tick);
     }
 
@@ -61,10 +62,15 @@ public final class ObserverStonecutterScreenClient {
         return screen instanceof StonecutterScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 

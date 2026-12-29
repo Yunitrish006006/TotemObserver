@@ -86,6 +86,7 @@ public final class ObserverNativeCraftingScreenClient {
                 ObserverCraftingScreenPayloads.CraftingRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeCraftingScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeCraftingScreenClient::tick);
     }
 
@@ -124,6 +125,11 @@ public final class ObserverNativeCraftingScreenClient {
     }
 
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetOpen = false;
@@ -133,8 +139,7 @@ public final class ObserverNativeCraftingScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
         if (remoteOpen) {

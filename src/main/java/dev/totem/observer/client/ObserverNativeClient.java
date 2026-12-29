@@ -58,11 +58,11 @@ public final class ObserverNativeClient {
     }
 
     static boolean targetStateEnabled() {
-        return targetStateEnabled;
+        return targetStateEnabled && !observerSessionActive;
     }
 
     public static boolean targetSupportsScreen(long capability) {
-        return targetStateEnabled
+        return targetStateEnabled()
                 && ObserverNativeScreenPayloads.supports(targetScreenCapabilities, capability);
     }
 
@@ -140,10 +140,24 @@ public final class ObserverNativeClient {
         lastTargetStateNanos = 0L;
     }
 
+    private static final java.util.List<Runnable> SESSION_CLEANUP = new java.util.ArrayList<>();
+
+    static void onSessionEnd(Runnable cleanup) {
+        SESSION_CLEANUP.add(cleanup);
+    }
+
+    // A stop and a new session may both arrive before the next client tick.
+    private static void endSession() {
+        observerSessionActive = false;
+        ObserverOwnedScreenTransportClient.endSession();
+        SESSION_CLEANUP.forEach(Runnable::run);
+        ObserverUiClient.applyNativeSession(false, null, "");
+        ObserverRemoteSequenceTracker.beginSession();
+    }
+
     private static void applySession(ObserverNativePayloads.NativeSession payload) {
         net.minecraft.client.KeyMapping.releaseAll();
-        ObserverRemoteSequenceTracker.beginSession();
-        ObserverOwnedScreenCoordinator.clearCursor();
+        endSession();
         observerSessionActive = payload.active()
                 && payload.protocolVersion() == ObserverNativePayloads.PROTOCOL_VERSION;
         observerProtocolVersion = observerSessionActive ? payload.protocolVersion() : 0;
@@ -177,8 +191,7 @@ public final class ObserverNativeClient {
     private static void clearObserverSession() {
         ObserverOwnedScreenTransportClient.disconnect();
         targetStateEnabled = false;
-        ObserverRemoteSequenceTracker.beginSession();
-        ObserverOwnedScreenCoordinator.clearCursor();
+        endSession();
         observerSessionActive = false;
         observerProtocolVersion = 0;
         observerScreenCapabilities = 0L;
@@ -197,11 +210,11 @@ public final class ObserverNativeClient {
         remoteSprinting = false;
         remoteCrouching = false;
         remoteUsingItem = false;
-        ObserverUiClient.applyNativeSession(false, null, "");
     }
 
     private static void tick(Minecraft minecraft) {
-        if (!targetStateEnabled || minecraft.player == null || minecraft.level == null) {
+        if (!targetStateEnabled || minecraft.player == null || minecraft.level == null
+                || (observerSessionActive && !minecraft.player.getUUID().equals(observerTargetId))) {
             return;
         }
         long now = System.nanoTime();

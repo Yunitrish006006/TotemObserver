@@ -52,6 +52,7 @@ public final class ObserverNativeAnvilScreenClient {
                 ObserverAnvilScreenPayloads.AnvilRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeAnvilScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeAnvilScreenClient::tick);
     }
 
@@ -67,6 +68,11 @@ public final class ObserverNativeAnvilScreenClient {
         return extractedFrames;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetOpen = false;
@@ -76,8 +82,7 @@ public final class ObserverNativeAnvilScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
         if (remoteOpen) ensureObserverScreen();

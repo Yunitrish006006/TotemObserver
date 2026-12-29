@@ -102,6 +102,7 @@ public final class ObserverNativeScreenClient {
                 ObserverNativeScreenPayloads.FurnaceRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptFurnaceRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeScreenClient::tick);
     }
 
@@ -239,6 +240,13 @@ public final class ObserverNativeScreenClient {
         genericScreenTicks = 0;
     }
 
+    private static void endSession() {
+        clearRemoteFurnace();
+        clearRemoteContainer();
+        clearRemoteGeneric();
+        closeNativeScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetContainerOpen = false;
@@ -250,10 +258,7 @@ public final class ObserverNativeScreenClient {
 
         if (!ObserverNativeClient.observerSessionActive()) {
             if (remoteFurnaceOpen || remoteContainerOpen || remoteGenericOpen || isNativeObserverScreen(minecraft.gui.screen())) {
-                clearRemoteFurnace();
-                clearRemoteContainer();
-                clearRemoteGeneric();
-                closeNativeScreen();
+                endSession();
             }
             return;
         }

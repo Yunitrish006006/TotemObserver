@@ -127,6 +127,11 @@ public final class ObserverOwnedScreenCoordinator {
         dispatchedFamily = "";
     }
 
+    static void endSession() {
+        closeActiveScreen();
+        dispatchedFamily = "";
+    }
+
     private static void closeActiveScreen() {
         if (active != null && Minecraft.getInstance().gui.screen() == active.screen()) {
             Minecraft.getInstance().setScreenAndShow(null);
@@ -193,14 +198,12 @@ public final class ObserverOwnedScreenCoordinator {
     }
 
     static void replaceProvidersForTest(Map<String, ObserverScreenProvider> replacements) {
-        closeActiveScreen();
-        dispatchedFamily = "";
+        endSession();
         providers = Map.copyOf(replacements);
     }
 
     static void reloadProvidersForTest() {
-        closeActiveScreen();
-        dispatchedFamily = "";
+        endSession();
         providers = ObserverScreenProviders.discover();
     }
 

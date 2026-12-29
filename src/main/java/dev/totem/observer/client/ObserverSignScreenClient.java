@@ -49,6 +49,7 @@ public final class ObserverSignScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverSignScreenPayloads.SignRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverSignScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverSignScreenClient::tick);
     }
 
@@ -56,10 +57,15 @@ public final class ObserverSignScreenClient {
         return screen instanceof AbstractSignEditScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 

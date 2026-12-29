@@ -9,6 +9,17 @@ import net.minecraft.world.level.gamerules.GameRuleType;
 
 /** Real server authority and persistent return-state regressions, without optional modules. */
 public final class ObserverAccessGameTest {
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<java.util.UUID, java.util.UUID> sessionsForTest() {
+        try {
+            var field = ObserverNativeSessionManager.class.getDeclaredField("TARGET_BY_OBSERVER");
+            field.setAccessible(true);
+            return (java.util.Map<java.util.UUID, java.util.UUID>) field.get(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
     @GameTest(maxTicks = 60)
     public void rulesAndFriendshipControlAdmission(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -31,6 +42,14 @@ public final class ObserverAccessGameTest {
             require(helper, !ObserverAccessPolicy.allows(observer, target), "One-way invite was authorized");
             TotemFriendshipApi.inviteOrAccept(server, target.getUUID(), observer.getUUID());
             require(helper, ObserverAccessPolicy.allows(observer, target), "Mutual friend was denied");
+            // A mutual friend cannot grant access to the UI of a third party they observe.
+            var sessions = sessionsForTest();
+            sessions.put(target.getUUID(), java.util.UUID.randomUUID());
+            try {
+                require(helper, !ObserverAccessPolicy.allows(observer, target), "Nested observation was authorized");
+            } finally {
+                sessions.remove(target.getUUID());
+            }
             rules.set(ObserverGameRules.ALLOW_FRIENDS, false, server);
             require(helper, !ObserverAccessPolicy.allows(observer, target), "Friend toggle was ignored");
             rules.set(ObserverGameRules.ALLOW_FRIENDS, true, server);
