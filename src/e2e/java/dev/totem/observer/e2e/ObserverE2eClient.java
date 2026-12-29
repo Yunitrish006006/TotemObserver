@@ -17,6 +17,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.RecipeBookType;
+import dev.totem.observer.mixin.client.AbstractRecipeBookScreenAccessor;
+import dev.totem.observer.client.ObserverOwnedScreenCoordinator;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
@@ -43,7 +48,7 @@ public final class ObserverE2eClient implements ClientModInitializer {
     private static final int INITIAL_CONNECTION_DELAY_TICKS = 20 * 10;
     private static final int TARGET_WORLD_SETTLE_TICKS = 40;
     private static final int NATIVE_WORLD_SETTLE_TICKS = 20;
-    private static final ServerAddress E2E_SERVER = new ServerAddress("127.0.0.1", 25570);
+    private static final ServerAddress E2E_SERVER = ServerAddress.parseString("127.0.0.1:25570");
 
     private static String role;
     private static int ticks;
@@ -56,6 +61,8 @@ public final class ObserverE2eClient implements ClientModInitializer {
     private static boolean targetReady;
     private static boolean targetNativeSeen;
     private static boolean targetContainerOpened;
+    private static boolean inventoryRequested;
+    private static boolean previousBookOpen;
     private static boolean targetContainerClosed;
     private static boolean targetGenericOpened;
     private static boolean targetGenericClosed;
@@ -179,6 +186,9 @@ public final class ObserverE2eClient implements ClientModInitializer {
             if (minecraft.gui.screen() != null) {
                 throw new AssertionError("Unexpected Target Screen before Inventory proof");
             }
+            var book = minecraft.player.getRecipeBook();
+            previousBookOpen = book.isOpen(RecipeBookType.CRAFTING);
+            book.setOpen(RecipeBookType.CRAFTING, true);
             minecraft.setScreenAndShow(new InventoryScreen(minecraft.player));
             targetContainerOpened = true;
             ObserverE2eCommon.marker("target-native-container-opened.txt", "Target opened real InventoryScreen.\n");
@@ -186,19 +196,22 @@ public final class ObserverE2eClient implements ClientModInitializer {
         }
 
         if (targetContainerOpened && !targetContainerClosed) {
-            if (!(minecraft.gui.screen() instanceof InventoryScreen)) {
-                throw new AssertionError("InventoryScreen closed before Observer proof");
+            if (minecraft.gui.screen() instanceof InventoryScreen) {
+                if (markerExists("observer-owned-inventory-saved.txt")) {
+                    minecraft.player.getRecipeBook().setOpen(RecipeBookType.CRAFTING, previousBookOpen);
+                    var inventory = minecraft.player.getInventory();
+                    minecraft.setScreenAndShow(new CraftingScreen(new CraftingMenu(98, inventory), inventory,
+                            Component.literal("Crafting")));
+                }
+                return;
             }
-            if (screenGetBoolean("targetContainerOpen") && screenGetLong("nextTargetSequence") > 0L) {
-                ObserverE2eCommon.marker(
-                        "target-native-container-state-sent.txt",
-                        "Target sent structured Inventory slot state.\n"
-                );
+            if (!(minecraft.gui.screen() instanceof CraftingScreen)) {
+                throw new AssertionError("Crafting screen closed before Observer proof");
             }
             if (markerExists("observer-native-container-saved.txt")) {
                 minecraft.setScreenAndShow(null);
                 targetContainerClosed = true;
-                ObserverE2eCommon.marker("target-native-container-closed.txt", "Target closed InventoryScreen.\n");
+                ObserverE2eCommon.marker("target-native-container-closed.txt", "Target closed the crafting table.\n");
             }
             return;
         }
@@ -314,17 +327,16 @@ public final class ObserverE2eClient implements ClientModInitializer {
             ObserverE2eCommon.marker("observer-ready-for-container.txt", "Target may open InventoryScreen.\n");
         }
 
-        if (observerContainerRequested && !observerContainerSeen
-                && isNativeContainerObserverScreen(screen)
-                && screenGetBoolean("remoteContainerOpen")
-                && ObserverE2eSequenceEvidence.accepted(
-                        ObserverNativeScreenPayloads.FAMILY_CONTAINER_SLOTS) > 0L
-                && screenGetLong("extractedFrames") > 0L) {
-            observerContainerSeen = true;
-            ObserverE2eCommon.marker(
-                    "observer-native-container-ok.txt",
-                    "Observer rendered structured InventoryScreen locally.\n"
-            );
+        if (observerContainerRequested && !inventoryRequested && screen instanceof InventoryScreen
+                && ObserverOwnedScreenCoordinator.isReadOnlyObserverScreen(screen)
+                && ObserverOwnedScreenCoordinator.hasRenderedActiveSnapshot()
+                && ObserverOwnedScreenCoordinator.hasRemoteCursor()
+                && ((AbstractRecipeBookScreenAccessor) screen).totem$getRecipeBookComponent().isVisible()) {
+            if (screenGetBoolean("remoteContainerOpen")) throw new AssertionError("Competing inventory relay");
+            inventoryRequested = true;
+            saveScreenshot(minecraft, "observer-owned-inventory.png", () ->
+                    ObserverE2eCommon.marker("observer-owned-inventory-saved.txt",
+                            "Rendered production owner inventory with recipe book and remote cursor.\n"));
         }
 
         if (observerContainerSeen && !observerContainerScreenshotRequested) {
@@ -584,7 +596,7 @@ public final class ObserverE2eClient implements ClientModInitializer {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             graphics.fill(0, 0, width, height, 0xFF202020);
             graphics.text(font, getTitle(), 20, 20, 0xFFFFFFFF, true);
         }

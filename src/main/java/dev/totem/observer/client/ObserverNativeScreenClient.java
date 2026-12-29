@@ -102,6 +102,7 @@ public final class ObserverNativeScreenClient {
                 ObserverNativeScreenPayloads.FurnaceRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptFurnaceRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeScreenClient::tick);
     }
 
@@ -239,6 +240,13 @@ public final class ObserverNativeScreenClient {
         genericScreenTicks = 0;
     }
 
+    private static void endSession() {
+        clearRemoteFurnace();
+        clearRemoteContainer();
+        clearRemoteGeneric();
+        closeNativeScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetContainerOpen = false;
@@ -250,10 +258,7 @@ public final class ObserverNativeScreenClient {
 
         if (!ObserverNativeClient.observerSessionActive()) {
             if (remoteFurnaceOpen || remoteContainerOpen || remoteGenericOpen || isNativeObserverScreen(minecraft.gui.screen())) {
-                clearRemoteFurnace();
-                clearRemoteContainer();
-                clearRemoteGeneric();
-                closeNativeScreen();
+                endSession();
             }
             return;
         }
@@ -472,10 +477,8 @@ public final class ObserverNativeScreenClient {
         int contentHeight = Math.max(DEFAULT_CONTENT_HEIGHT, maxY + 8);
         int guiWidth = Math.max(1, minecraft.getWindow().getGuiScaledWidth());
         int guiHeight = Math.max(1, minecraft.getWindow().getGuiScaledHeight());
-        int screenWidth = Math.max(1, minecraft.getWindow().getScreenWidth());
-        int screenHeight = Math.max(1, minecraft.getWindow().getScreenHeight());
-        int guiMouseX = (int) Math.round(minecraft.mouseHandler.xpos() * guiWidth / screenWidth);
-        int guiMouseY = (int) Math.round(minecraft.mouseHandler.ypos() * guiHeight / screenHeight);
+        int guiMouseX = (int) Math.round(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()));
+        int guiMouseY = (int) Math.round(minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
         return new TargetScreenSnapshot(
                 contentWidth,
                 contentHeight,
@@ -506,6 +509,8 @@ public final class ObserverNativeScreenClient {
             return;
         }
 
+        boolean changedMenu = remoteContainerOpen && (!remoteScreenClass.equals(payload.screenClass())
+                || !remoteTitle.equals(payload.title()) || remoteSlots.size() != payload.slots().size());
         clearRemoteFurnace();
         remoteContainerOpen = true;
         remoteScreenClass = payload.screenClass();
@@ -515,6 +520,7 @@ public final class ObserverNativeScreenClient {
         remoteMouseX = payload.mouseX();
         remoteMouseY = payload.mouseY();
         remoteSlots = List.copyOf(payload.slots());
+        if (changedMenu) replaceNativeScreen(createContainerScreen());
         ensureContainerScreen();
     }
 
@@ -749,7 +755,7 @@ public final class ObserverNativeScreenClient {
         private ObserverContainerScreen(ChestMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { closeObserverScreen(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float tick){super.extractRenderState(g,x,y,tick);extractedFrames++;}
+        @Override public void extractRenderState(GuiGraphicsExtractor g) { super.extractRenderState(g); extractedFrames++; }
     }
     private static final class ObserverHopperScreen extends HopperScreen
             implements dev.totem.core.api.v1.client.observer.ObserverReadOnlyScreen, NativeContainerObserverScreen {
@@ -774,7 +780,7 @@ public final class ObserverNativeScreenClient {
         private ObserverFurnaceScreen(FurnaceMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { closeObserverScreen(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float tick){super.extractRenderState(g,x,y,tick);furnaceExtractedFrames++;}
+        @Override public void extractRenderState(GuiGraphicsExtractor g) { super.extractRenderState(g); furnaceExtractedFrames++; }
     }
     private static final class ObserverBlastFurnaceScreen extends BlastFurnaceScreen
             implements dev.totem.core.api.v1.client.observer.ObserverReadOnlyScreen, NativeFurnaceObserverScreen {
@@ -801,7 +807,7 @@ public final class ObserverNativeScreenClient {
         @Override public void onClose() { closeObserverScreen(); }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             graphics.fill(0, 0, width, height, 0xD0101010);
             int panelWidth = Math.min(360, Math.max(220, width - 80));
             ObserverMetadataScreenPolicy.Presentation presentation =

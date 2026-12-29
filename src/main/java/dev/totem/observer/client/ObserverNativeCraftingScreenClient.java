@@ -21,7 +21,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
+import dev.totem.observer.mixin.client.RecipeBookWidgetVisibilityAccessor;
 import net.minecraft.client.gui.screens.recipebook.SearchRecipeBookCategory;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -86,6 +86,7 @@ public final class ObserverNativeCraftingScreenClient {
                 ObserverCraftingScreenPayloads.CraftingRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeCraftingScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeCraftingScreenClient::tick);
     }
 
@@ -124,6 +125,11 @@ public final class ObserverNativeCraftingScreenClient {
     }
 
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetOpen = false;
@@ -133,8 +139,7 @@ public final class ObserverNativeCraftingScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
         if (remoteOpen) {
@@ -234,8 +239,9 @@ public final class ObserverNativeCraftingScreenClient {
         // Deliberately transmit only whether a query exists, never the user's local draft text.
         boolean searchActive = visible && componentAccessor.totem$getSearchBox() != null
                 && !componentAccessor.totem$getSearchBox().getValue().isBlank();
-        RecipeBookTabButton selectedTab = componentAccessor.totem$getSelectedTab();
-        String selectedTabId = selectedTab == null ? "" : recipeBookTabId(selectedTab.getCategory());
+        var selectedTab = componentAccessor.totem$getTabManager().getCurrentTab();
+        String selectedTabId = selectedTab instanceof RecipeBookComponent.TabInfo tab
+                ? recipeBookTabId(tab.category()) : "";
         RecipeBookPage page = componentAccessor.totem$getRecipeBookPage();
         int pageIndex = 0;
         int pageCount = 0;
@@ -244,7 +250,7 @@ public final class ObserverNativeCraftingScreenClient {
             pageIndex = Math.max(0, pageAccessor.totem$getCurrentPage());
             pageCount = Math.max(0, pageAccessor.totem$getTotalPages());
         }
-        return new RecipeBookSnapshot(visible, screenAccessor.totem$getWidthTooNarrow(), filtering,
+        return new RecipeBookSnapshot(visible, component.isWidthTooNarrow(), filtering,
                 searchActive, selectedTabId, pageIndex, pageCount);
     }
 
@@ -296,10 +302,8 @@ public final class ObserverNativeCraftingScreenClient {
         int contentHeight = Math.max(DEFAULT_CONTENT_HEIGHT, maxY + 8);
         int guiWidth = Math.max(1, minecraft.getWindow().getGuiScaledWidth());
         int guiHeight = Math.max(1, minecraft.getWindow().getGuiScaledHeight());
-        int screenWidth = Math.max(1, minecraft.getWindow().getScreenWidth());
-        int screenHeight = Math.max(1, minecraft.getWindow().getScreenHeight());
-        int guiMouseX = (int) Math.round(minecraft.mouseHandler.xpos() * guiWidth / screenWidth);
-        int guiMouseY = (int) Math.round(minecraft.mouseHandler.ypos() * guiHeight / screenHeight);
+        int guiMouseX = (int) Math.round(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()));
+        int guiMouseY = (int) Math.round(minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
         return new TargetSnapshot(
                 contentWidth,
                 contentHeight,
@@ -443,25 +447,29 @@ public final class ObserverNativeCraftingScreenClient {
         return Math.max(min, Math.min(max, value));
     }
 
+    /** Use the vanilla widget without changing the viewer's saved recipe book preference. */
+    static void applyRecipeBookVisibility(AbstractRecipeBookScreen<?> screen, boolean visible) {
+        var component = ((AbstractRecipeBookScreenAccessor) screen).totem$getRecipeBookComponent();
+        if (component == null) return;
+        ((RecipeBookWidgetVisibilityAccessor) (Object) component).totem$setLocalVisible(visible);
+        screen.updateScreenPositions();
+        if (!visible) return;
+        var access = (RecipeBookComponentAccessor) component;
+        var page = access.totem$getRecipeBookPage();
+        if (page != null && ((RecipeBookPageAccessor) page).totem$getMinecraft() == null) {
+            access.totem$initVisuals();
+        }
+    }
+
     private static void applyRecipeBookState(AbstractRecipeBookScreen<?> screen) {
         AbstractRecipeBookScreenAccessor screenAccessor = (AbstractRecipeBookScreenAccessor) screen;
-        screenAccessor.totem$setWidthTooNarrow(remoteRecipeBookWidthTooNarrow);
         RecipeBookComponent<?> component = screenAccessor.totem$getRecipeBookComponent();
         if (component == null) return;
         RecipeBookComponentAccessor componentAccessor = (RecipeBookComponentAccessor) component;
-        componentAccessor.totem$setVisible(remoteRecipeBookVisible);
         componentAccessor.totem$setWidthTooNarrow(remoteRecipeBookWidthTooNarrow);
-        if (!remoteRecipeBookVisible) {
-            // Vanilla intentionally leaves RecipeBookPage uninitialized while hidden.
-            // Do not force local recipe state into existence for an Observer-only mirror.
-            return;
-        }
-        RecipeBookPage page = componentAccessor.totem$getRecipeBookPage();
-        if (page != null && ((RecipeBookPageAccessor) page).totem$getMinecraft() == null) {
-            // Use vanilla's production widget initialization, without toggling the local
-            // player's recipe-book setting or sending a settings packet to the server.
-            componentAccessor.totem$initVisuals();
-        }
+        applyRecipeBookVisibility(screen, remoteRecipeBookVisible);
+        if (!remoteRecipeBookVisible) return;
+        RecipeBookPage page;
         if (componentAccessor.totem$getFilterButton() != null) {
             componentAccessor.totem$getFilterButton().setValue(remoteRecipeBookFiltering);
         }
@@ -469,13 +477,13 @@ public final class ObserverNativeCraftingScreenClient {
             // The wire carries only whether a query exists, never either client's draft text.
             componentAccessor.totem$getSearchBox().setValue(remoteRecipeBookSearchActive ? "…" : "");
         }
-        RecipeBookTabButton selected = null;
-        for (RecipeBookTabButton tab : componentAccessor.totem$getTabButtons()) {
-            boolean matches = recipeBookTabId(tab.getCategory()).equals(remoteSelectedRecipeBookTab);
-            if (matches) { tab.select(); selected = tab; }
-            else tab.unselect();
+        for (var tab : componentAccessor.totem$getTabInfos()) {
+            if (recipeBookTabId(tab.category()).equals(remoteSelectedRecipeBookTab)) {
+                if (componentAccessor.totem$getTabManager().getCurrentTab() != tab)
+                    componentAccessor.totem$getTabManager().setCurrentTab(tab, false);
+                break;
+            }
         }
-        if (selected != null) componentAccessor.totem$setSelectedTab(selected);
         page = componentAccessor.totem$getRecipeBookPage();
         if (page != null) {
             // Recipe identities are intentionally absent from the protocol. Clear Observer-local unlocks.
@@ -505,8 +513,8 @@ public final class ObserverNativeCraftingScreenClient {
         }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 
@@ -515,8 +523,8 @@ public final class ObserverNativeCraftingScreenClient {
                                             Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

@@ -199,8 +199,10 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             handle.applySnapshot(update);
             ItemStack carried = new ItemStack(Items.DIAMOND, 2);
             carried.set(DataComponents.CUSTOM_NAME, Component.literal("Remote carried"));
-            expectedCarried.set(carried.copy());
-            handle.applyCursor(new ObserverRemoteCursor(1, 88, 83, 176, 166, carried));
+            var display = dev.totem.observer.network.ObserverRemoteCursorPayloads.Carried.from(carried).display();
+            if (display.has(DataComponents.CUSTOM_NAME)) throw new AssertionError("Private cursor component survived");
+            expectedCarried.set(new ItemStack(Items.DIAMOND, 2));
+            handle.applyCursor(new ObserverRemoteCursor(1, 88, 83, 176, 166, display));
         });
         context.waitFor(client -> semanticApplied(client.gui.screen(), update)
                 && ObserverOwnedScreenCoordinator.renderGeneration() > renderBaseline.get(), 100);
@@ -211,13 +213,13 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             packetBaseline.set(ObserverReadOnlyPacketFirewall.suppressedMutationPacketTotal());
             assertInventoryUnchanged(localInventoryBefore.get(), client.player.getInventory(), expectedClass);
             if (!screen.mouseClicked(new MouseButtonEvent(1, 1, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false)
-                    || !screen.keyPressed(new KeyEvent(InputConstants.KEY_A, 0, 0))) {
+                    || !screen.keyPressed(new KeyEvent(InputConstants.KEY_A, 0, 0, false))) {
                 throw new AssertionError(expectedClass + " accepted local Observer input");
             }
             if (screen instanceof AbstractContainerScreen<?> container) {
                 ItemStack carried = container.getMenu().getCarried();
                 if (!ItemStack.matches(expectedCarried.get(), carried))
-                    throw new AssertionError(expectedClass + " lost remote carried stack components");
+                    throw new AssertionError(expectedClass + " changed the redacted remote item or count");
             }
         });
         persist(context.takeScreenshot(screenshotName), screenshotName + ".png");
@@ -239,7 +241,7 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
             throw new AssertionError(expectedClass + " was not exercised at the required 1280x720 native window size");
         }
         for (var child : screen.children()) {
-            if (!(child instanceof AbstractWidget widget) || !widget.visible) continue;
+            if (!(child instanceof AbstractWidget widget) || !widget.isVisible()) continue;
             if (widget.getX() < 0 || widget.getY() < 0
                     || widget.getX() + widget.getWidth() > screen.width
                     || widget.getY() + widget.getHeight() > screen.height) {
@@ -372,8 +374,8 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
 
     private static void malformedThenRecover(ClientGameTestContext context) {
         UUID target = UUID.randomUUID();
-        applySession(true, target);
-        var invalid = new ObserverScreenSnapshot("automata_copper_golem", "", 1, 100,
+        context.runOnClient(client -> applySession(true, target));
+        var invalid = new ObserverScreenSnapshot("automata_copper_golem", "", AutomataObserverScreenProvider.PROTOCOL_VERSION, 100,
                 Component.literal("Invalid"), List.of(), new int[0], java.util.Map.of(), new byte[]{1, 2, 3});
         context.runOnClient(client -> ObserverOwnedScreenCoordinator.open(invalid));
         context.waitFor(client -> client.gui.screen() != null
@@ -391,7 +393,7 @@ public final class ObserverCrossModuleProductionSenderClientGameTest implements 
 
     private static void supportsFailureThenRecover(ClientGameTestContext context) {
         UUID target = UUID.randomUUID();
-        applySession(true, target);
+        context.runOnClient(client -> applySession(true, target));
         Screen source = context.computeOnClient(client -> ObserverAutomataIntegrationFixture.create(
                 client.player.getInventory(), UUID.randomUUID()));
         var production = new AutomataObserverScreenProvider();

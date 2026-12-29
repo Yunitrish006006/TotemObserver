@@ -25,6 +25,7 @@ public final class ObserverHorseRelayManager {
         var observers = ObserverNativeSessionManager.observerIdsForTarget(targetId, ObserverHorseScreenPayloads.CAPABILITY);
         if (observers.isEmpty()) return;
         LAST.put(targetId, state.sequence());
+        ObserverScreenSessions.update(targetId, state.open(), state.familyId(), "", state.protocolVersion());
         var relay = ObserverHorseScreenPayloads.relay(targetId, state);
         for (UUID observerId : observers) {
             ServerPlayer observer = target.level().getServer().getPlayerList().getPlayer(observerId);

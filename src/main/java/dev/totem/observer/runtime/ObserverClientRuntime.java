@@ -30,7 +30,6 @@ public final class ObserverClientRuntime {
     public static void register() {
         ObserverUiClient.register();
         ObserverNativeClient.register();
-        ObserverOwnedScreenTransportClient.register();
         ObserverNativeScreenClient.register();
         ObserverNativeBookScreenClient.register();
         ObserverNativeCraftingScreenClient.register();
@@ -49,6 +48,8 @@ public final class ObserverClientRuntime {
         ObserverAdvancementsScreenClient.register();
         ObserverStatsScreenClient.register();
         ObserverHorseScreenClient.register();
+        // Register last so a new screen snapshot reaches the server before its first cursor.
+        ObserverOwnedScreenTransportClient.register();
         ObserverNativeHud.register();
     }
 }

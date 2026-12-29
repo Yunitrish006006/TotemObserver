@@ -73,6 +73,7 @@ public final class ObserverBeaconScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverBeaconScreenPayloads.BeaconRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverBeaconScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverBeaconScreenClient::tick);
     }
 
@@ -80,10 +81,15 @@ public final class ObserverBeaconScreenClient {
         return screen instanceof BeaconScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 
@@ -333,8 +339,8 @@ public final class ObserverBeaconScreenClient {
                                      Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

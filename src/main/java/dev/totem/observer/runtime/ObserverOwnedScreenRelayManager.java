@@ -14,7 +14,6 @@ import java.util.UUID;
 /** Session- and provider-identity-bound relay for owning-module semantic envelopes. */
 public final class ObserverOwnedScreenRelayManager {
     private static final Map<UUID, Map<String, Long>> LAST = new HashMap<>();
-    private static final Map<UUID, ScreenIdentity> OPEN = new HashMap<>();
 
     private ObserverOwnedScreenRelayManager() { }
 
@@ -41,12 +40,8 @@ public final class ObserverOwnedScreenRelayManager {
         if (observerIds.isEmpty()) return;
 
         LAST.get(targetId).put(snapshot.familyId(), snapshot.sequence());
-        if (payload.open()) {
-            OPEN.put(targetId, new ScreenIdentity(
-                    snapshot.familyId(), snapshot.variant(), snapshot.protocolVersion()));
-        } else {
-            OPEN.remove(targetId);
-        }
+        ObserverScreenSessions.update(targetId, payload.open(), snapshot.familyId(), snapshot.variant(),
+                snapshot.protocolVersion());
         var relay = new ObserverOwnedScreenPayloads.Relay(targetId, payload.open(), snapshot);
         for (UUID observerId : observerIds) {
             ServerPlayer observer = target.level().getServer().getPlayerList().getPlayer(observerId);
@@ -60,12 +55,12 @@ public final class ObserverOwnedScreenRelayManager {
 
     public static void clearTarget(UUID targetId) {
         LAST.remove(targetId);
-        OPEN.remove(targetId);
+        ObserverScreenSessions.clear(targetId);
         ObserverNexusTerrainRelay.clearTarget(targetId);
     }
 
     public static boolean matchesOpen(UUID targetId, String family, String variant, int protocol) {
-        return new ScreenIdentity(family, variant, protocol).equals(OPEN.get(targetId));
+        return ObserverScreenSessions.matches(targetId, family, variant, protocol);
     }
 
     static boolean validState(ObserverOwnedScreenPayloads.State payload) {
@@ -78,5 +73,4 @@ public final class ObserverOwnedScreenRelayManager {
                 && snapshot.metadata().isEmpty() && snapshot.ownerPayload().length == 0);
     }
 
-    private record ScreenIdentity(String family, String variant, int protocol) { }
 }

@@ -32,14 +32,14 @@ public record ObserverReturnState(String dimension, double x, double y, double z
     public static void register() { }
 
     public static void capture(ServerPlayer player) {
-        if (player.hasAttached(TYPE)) return;
-        player.setAttached(TYPE, new ObserverReturnState(player.level().dimension().identifier().toString(),
+        if (((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).hasAttached(TYPE)) return;
+        ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).setAttached(TYPE, new ObserverReturnState(player.level().dimension().identifier().toString(),
                 player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(),
                 player.gameMode.getGameModeForPlayer().getId(), player.getAbilities().flying));
     }
 
     public static boolean restore(ServerPlayer player) {
-        var saved = player.getAttached(TYPE);
+        var saved = ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).getAttached(TYPE);
         if (saved == null) return false;
         var server = player.level().getServer();
         var level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(saved.dimension)));
@@ -54,7 +54,7 @@ public record ObserverReturnState(String dimension, double x, double y, double z
         player.setGameMode(GameType.byId(saved.mode));
         player.getAbilities().flying = saved.flying && player.getAbilities().mayfly;
         player.onUpdateAbilities();
-        player.removeAttached(TYPE);
+        ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).removeAttached(TYPE);
         return true;
     }
 }

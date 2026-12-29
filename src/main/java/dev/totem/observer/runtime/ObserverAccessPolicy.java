@@ -10,11 +10,12 @@ public final class ObserverAccessPolicy {
 
     public static boolean allows(ServerPlayer observer, ServerPlayer target) {
         if (observer == null || target == null
+                || (observer != target && ObserverNativeSessionManager.isObserving(target.getUUID()))
                 || !observer.isAlive() || !target.isAlive()
                 || observer.level().getServer() != target.level().getServer()) return false;
         var server = observer.level().getServer();
         if (!ObserverGameRules.enabled(server)) return false;
-        if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(observer.createCommandSourceStack())) {
+        if (observer.createCommandSourceStack().permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) {
             return true;
         }
         return ObserverGameRules.allowFriends(server)

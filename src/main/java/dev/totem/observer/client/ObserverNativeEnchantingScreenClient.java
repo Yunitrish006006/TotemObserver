@@ -54,7 +54,13 @@ public final class ObserverNativeEnchantingScreenClient {
                 ObserverEnchantingScreenPayloads.EnchantingRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeEnchantingScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeEnchantingScreenClient::tick);
+    }
+
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
     }
 
     private static void tick(Minecraft minecraft) {
@@ -66,8 +72,7 @@ public final class ObserverNativeEnchantingScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
         if (remoteOpen) ensureObserverScreen();
@@ -243,8 +248,8 @@ public final class ObserverNativeEnchantingScreenClient {
                                           Component title) { super(menu, inventory, title); }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float tick){
-            super.extractRenderState(graphics,x,y,tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

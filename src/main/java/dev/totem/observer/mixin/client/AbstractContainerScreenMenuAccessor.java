@@ -9,5 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 /** Allows the observer-only InventoryScreen subclass to install a detached vanilla InventoryMenu. */
 @Mixin(AbstractContainerScreen.class)
 public interface AbstractContainerScreenMenuAccessor {
+    @Accessor("leftPos") int totem$getPanelLeft();
+    @Accessor("topPos") int totem$getPanelTop();
     @Mutable @Accessor("menu") void totem$setMenu(AbstractContainerMenu menu);
 }

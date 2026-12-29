@@ -117,7 +117,7 @@ public final class ObserverNexusE2eBridge implements ClientModInitializer {
                         .suppressedMutationPacketTotal();
                 if (!screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(1, 1,
                         new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)
-                        || !screen.keyPressed(new net.minecraft.client.input.KeyEvent(65, 0, 0))
+                        || !screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_A, 0, 0, false))
                         || !ObserverOwnedE2eSnapshots.NEXUS_TARGET_ID.equals(observerSelection(screen))
                         || dev.totem.observer.client.ObserverReadOnlyPacketFirewall
                         .suppressedMutationPacketTotal() != packetBaseline) {
@@ -147,7 +147,12 @@ public final class ObserverNexusE2eBridge implements ClientModInitializer {
         if (recoveryClosed && !mapSeen
                 && observerScreenVisibleAfterRender(minecraft, ObserverNexusScreenPayloads.VARIANT_MAP, mapRenderBarrier)) {
             var payload = (dev.totem.nexus.network.SpaceUnitMapPayload) observerPayload(minecraft.gui.screen());
-            if (!"Home v2".equals(payload.sourceName())
+            if (ObserverOwnedE2eSnapshots.protocol("nexus") != 7
+                    || !payload.routes().equals(java.util.List.of(
+                            new dev.totem.nexus.network.SpaceUnitMapPayload.TargetRoute(
+                                    ObserverOwnedE2eSnapshots.NEXUS_TARGET_ID,
+                                    ObserverOwnedE2eSnapshots.nexusRoute(true))))
+                    || !"Home v2".equals(payload.sourceName())
                     || payload.interfaceType() != dev.totem.nexus.space.TeleportInterfaceType.FILLED_MAP
                     || payload.mapId() != ObserverOwnedE2eSnapshots.NEXUS_MAP_ID
                     || !ObserverOwnedE2eSnapshots.NEXUS_TARGET_ID.equals(observerSelection(minecraft.gui.screen()))
@@ -173,7 +178,7 @@ public final class ObserverNexusE2eBridge implements ClientModInitializer {
             ensureNoGenericFallback("map");
             mapSeen = true;
             ObserverE2eCommon.marker("observer-native-nexus-map-ok.txt",
-                    "Observer rendered Nexus map semantic state.\n");
+                    "Observer rendered Nexus protocol 7 map with the updated authorized relay, duration, interference, costs, risk and fingerprint.\n");
             saveScreenshot(minecraft, "observer-native-nexus-map.png", "observer-native-nexus-map-saved.txt", 2);
         }
 

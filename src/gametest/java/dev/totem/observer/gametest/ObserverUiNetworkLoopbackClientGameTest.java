@@ -61,7 +61,7 @@ public final class ObserverUiNetworkLoopbackClientGameTest implements FabricClie
                 assertCanSend(player, ObserverNativePayloads.NativeSession.TYPE, "NativeSession v4");
                 assertCanSend(player, ObserverNativePayloads.NativeViewRelay.TYPE, "NativeViewRelay v4");
                 assertCanSend(player, ObserverOwnedScreenPayloads.Relay.TYPE, "OwnedScreenRelay v1");
-                assertCanSend(player, ObserverRemoteCursorPayloads.Relay.TYPE, "RemoteCursorRelay v2");
+                assertCanSend(player, ObserverRemoteCursorPayloads.Relay.TYPE, "RemoteCursorRelay v3");
                 assertCanSend(player, ObserverNativeScreenPayloads.ContainerRelay.TYPE, "ContainerRelay v2");
                 assertCanSend(player, ObserverNativeScreenPayloads.FurnaceRelay.TYPE, "FurnaceRelay v1");
                 assertCanSend(player, ObserverBookScreenPayloads.BookRelay.TYPE, "BookRelay v1");

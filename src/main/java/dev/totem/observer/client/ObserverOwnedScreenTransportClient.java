@@ -1,7 +1,6 @@
 package dev.totem.observer.client;
 
 import dev.totem.core.api.v1.client.observer.ObserverScreenProvider;
-import dev.totem.core.api.v1.client.observer.ObserverScreenProviders;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.observer.network.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -10,7 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
-import dev.totem.core.api.v1.client.observer.ObserverRemoteCursor;
+import dev.totem.observer.network.ObserverRemoteCursorPayloads.Carried;
+import dev.totem.observer.network.ObserverRemoteCursorPayloads.Layout;
 
 import java.util.Map;
 import java.util.Comparator;
@@ -20,7 +20,6 @@ import java.util.HashMap;
 /** Generic target capture and observer dispatch for owning-module providers. */
 public final class ObserverOwnedScreenTransportClient {
     private static final long SNAPSHOT_INTERVAL_NANOS = 100_000_000L;
-    private static Map<String, ObserverScreenProvider> providers = Map.of();
     private static long sequence;
     private static long lastSnapshotNanos;
     private static String targetFamily = "";
@@ -29,8 +28,22 @@ public final class ObserverOwnedScreenTransportClient {
     private static String observerFamily = "";
     private static long cursorSequence;
     private static long lastCursorNanos;
-    private static float lastCursorX = Float.NaN, lastCursorY = Float.NaN;
-    private static ItemStack lastCarried = ItemStack.EMPTY;
+    private static final long CURSOR_REFRESH_NANOS = 500_000_000L;
+    private static CursorSample lastCursor;
+    private static boolean initialRefreshPending;
+    private static Screen sampledScreen;
+
+    record CursorSample(ObserverVanillaScreenIdentity.Identity identity, Layout layout,
+                        float x, float y, Carried carried) {
+        ObserverRemoteCursorPayloads.State packet(long sequence) {
+            return new ObserverRemoteCursorPayloads.State(ObserverRemoteCursorPayloads.PROTOCOL_VERSION, sequence,
+                    identity.family(), identity.variant(), identity.protocol(), x, y, layout, carried);
+        }
+    }
+
+    static void requestCursorRefresh() {
+        lastCursor = null;
+    }
     private static boolean providersAdvertised;
     private static Screen ownershipScreen;
     private static long ownershipTick = Long.MIN_VALUE;
@@ -40,7 +53,7 @@ public final class ObserverOwnedScreenTransportClient {
     private ObserverOwnedScreenTransportClient() { }
 
     public static void register() {
-        providers = ObserverScreenProviders.discover();
+        ObserverOwnedScreenCoordinator.providers();
         ClientPlayNetworking.registerGlobalReceiver(ObserverOwnedScreenPayloads.Relay.TYPE,
                 (payload, context) -> context.client().execute(() -> accept(payload)));
         ClientPlayNetworking.registerGlobalReceiver(ObserverRemoteCursorPayloads.Relay.TYPE,
@@ -50,11 +63,34 @@ public final class ObserverOwnedScreenTransportClient {
 
     private static void tick(Minecraft minecraft) {
         advertiseProviders();
+        // Determine ownership before using a cached identity, even during the snapshot throttle.
+        Screen current = ObserverNativeClient.targetStateEnabled() ? minecraft.gui.screen() : null;
+        if (current != sampledScreen) {
+            closeTarget();
+            sampledScreen = current;
+            lastSnapshotNanos = 0;
+            requestCursorRefresh();
+        }
         tickTarget(minecraft);
         tickCursor(minecraft);
         if (!ObserverNativeClient.observerSessionActive() && !observerFamily.isEmpty()) {
             ObserverOwnedScreenCoordinator.close(observerFamily); observerFamily = "";
         }
+    }
+
+    static void endSession() {
+        observerFamily = "";
+        ObserverOwnedScreenCoordinator.endSession();
+    }
+
+    static void disconnect() {
+        providersAdvertised = false;
+        ownershipScreen = sampledScreen = null;
+        ownershipClaim = false;
+        targetFamily = targetVariant = observerFamily = "";
+        targetProtocol = 0;
+        lastCursorNanos = lastSnapshotNanos = 0;
+        requestCursorRefresh();
     }
 
     private static void advertiseProviders() {
@@ -63,7 +99,7 @@ public final class ObserverOwnedScreenTransportClient {
             return;
         }
         if (providersAdvertised) return;
-        var identities = providers.values().stream()
+        var identities = ObserverOwnedScreenCoordinator.providers().values().stream()
                 .map(provider -> new ObserverOwnedScreenPayloads.ProviderIdentity(
                         provider.familyId(), provider.protocolVersion()))
                 .filter(ObserverOwnedProviderPolicy::validIdentity)
@@ -82,23 +118,35 @@ public final class ObserverOwnedScreenTransportClient {
         ObserverVanillaScreenIdentity.Identity identity = targetFamily.isEmpty()
                 ? ObserverVanillaScreenIdentity.classify(minecraft.gui.screen()).orElse(null)
                 : new ObserverVanillaScreenIdentity.Identity(targetFamily, targetVariant, targetProtocol);
-        if (identity == null) return;
+        if (identity == null || (targetFamily.isEmpty() && ownsTargetScreen(minecraft.gui.screen()))) return;
         long screenCapability = targetFamily.isEmpty()
                 ? ObserverScreenCapabilities.vanillaCapability(identity.family())
                 : ObserverOwnedScreenCapability.CAPABILITY;
         if (screenCapability == 0L || !ObserverNativeClient.targetSupportsScreen(screenCapability)) return;
         long now = System.nanoTime();
         if (now - lastCursorNanos < 1_000_000_000L / ObserverRemoteCursorPayloads.MAX_UPDATES_PER_SECOND) return;
-        int width = Math.max(1, minecraft.gui.screen().width), height = Math.max(1, minecraft.gui.screen().height);
-        float x = (float)Math.clamp(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()), 0.0, width - 1.0);
-        float y = (float)Math.clamp(minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()), 0.0, height - 1.0);
-        ItemStack carried = minecraft.gui.screen() instanceof AbstractContainerScreen<?> container
-                ? container.getMenu().getCarried().copy() : ItemStack.EMPTY;
-        if (x == lastCursorX && y == lastCursorY && ItemStack.matches(carried, lastCarried)) return;
-        lastCursorNanos = now; lastCursorX = x; lastCursorY = y; lastCarried = carried.copy();
-        ClientPlayNetworking.send(new ObserverRemoteCursorPayloads.State(
-                ObserverRemoteCursorPayloads.PROTOCOL_VERSION, ++cursorSequence, identity.family(), identity.variant(),
-                identity.protocol(), x, y, width, height, carried));
+        CursorSample sample = sample(minecraft, identity);
+        // A newly joined viewer can receive the first cursor during the 100 ms snapshot throttle.
+        // Repeat once after a full snapshot interval, even if the pointer has stayed still.
+        long refresh = initialRefreshPending ? SNAPSHOT_INTERVAL_NANOS + 50_000_000L : CURSOR_REFRESH_NANOS;
+        if (sample == null || (sample.equals(lastCursor) && now - lastCursorNanos < refresh)) return;
+        ClientPlayNetworking.send(sample.packet(++cursorSequence));
+        initialRefreshPending = lastCursor == null || !lastCursor.identity().equals(sample.identity());
+        lastCursorNanos = now;
+        lastCursor = sample;
+    }
+
+    static CursorSample sample(Minecraft minecraft, ObserverVanillaScreenIdentity.Identity identity) {
+        Screen screen = minecraft.gui.screen();
+        Layout layout = ObserverCursorLayout.capture(screen);
+        if (layout == null) return null;
+        double x = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
+        double y = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
+        if (!Double.isFinite(x) || !Double.isFinite(y)) return null;
+        ItemStack stack = screen instanceof AbstractContainerScreen<?> container
+                ? container.getMenu().getCarried() : ItemStack.EMPTY;
+        return new CursorSample(identity, layout, Math.clamp((int) x, 0, layout.width() - 1),
+                Math.clamp((int) y, 0, layout.height() - 1), Carried.from(stack));
     }
 
     /** Native adapters defer to a module's semantic provider according to local ownership, independently of peer capabilities. */
@@ -109,7 +157,7 @@ public final class ObserverOwnedScreenTransportClient {
         long tick = minecraft.player == null ? Long.MIN_VALUE : minecraft.player.tickCount;
         if (screen == ownershipScreen && tick == ownershipTick) return ownershipClaim;
         ownershipScreen = screen; ownershipTick = tick; ownershipClaim = false;
-        ownershipClaim = ObserverScreenOwnership.claims(screen, providers.values(), sequence + 1);
+        ownershipClaim = ObserverScreenOwnership.claims(screen, ObserverOwnedScreenCoordinator.providers().values(), sequence + 1);
         return ownershipClaim;
     }
 
@@ -125,7 +173,7 @@ public final class ObserverOwnedScreenTransportClient {
             closeTarget();
             return;
         }
-        for (ObserverScreenProvider provider : providers.values()) {
+        for (ObserverScreenProvider provider : ObserverOwnedScreenCoordinator.providers().values()) {
             var identity = new ObserverOwnedScreenPayloads.ProviderIdentity(
                     provider.familyId(), provider.protocolVersion());
             if (!ObserverOwnedProviderPolicy.validIdentity(identity)) continue;
@@ -181,7 +229,7 @@ public final class ObserverOwnedScreenTransportClient {
                     ObserverOwnedScreenPayloads.closed(targetFamily, targetVariant, targetProtocol, ++sequence)));
         }
         targetFamily = ""; targetVariant = ""; targetProtocol = 0; lastSnapshotNanos = 0;
-        lastCursorX = Float.NaN; lastCursorY = Float.NaN; lastCarried = ItemStack.EMPTY;
+        requestCursorRefresh();
     }
 
     private static void logCaptureFailure(String family, long now, String message, RuntimeException failure) {
@@ -191,17 +239,14 @@ public final class ObserverOwnedScreenTransportClient {
         dev.totem.observer.TotemObserver.LOGGER.warn(message, family, failure);
     }
 
-    private static void acceptCursor(ObserverRemoteCursorPayloads.Relay payload) {
+    static void acceptCursor(ObserverRemoteCursorPayloads.Relay payload) {
         UUID target = ObserverNativeClient.observerTargetId();
+        var state = payload.state();
         if (!ObserverNativeClient.observerSessionActive() || target == null || !target.equals(payload.targetId())
-                || payload.protocolVersion() != ObserverRemoteCursorPayloads.PROTOCOL_VERSION
-                || !ObserverNativeClient.observerSupportsScreen(ObserverRemoteCursorPayloads.CAPABILITY)
-                || !cursorIdentityIsActive(payload.familyId(), payload.variant(), payload.screenProtocol())
-                || !ObserverRemoteCursorPayloads.valid(payload.sequence(), payload.x(), payload.y(),
-                payload.contentWidth(), payload.contentHeight())
-                || !ObserverRemoteSequenceTracker.accept("cursor:" + payload.familyId(), payload.targetId(), payload.sequence())) return;
-        ObserverOwnedScreenCoordinator.applyCursor(payload.familyId(), payload.variant(), payload.screenProtocol(), new ObserverRemoteCursor(payload.sequence(), payload.x(), payload.y(),
-                payload.contentWidth(), payload.contentHeight(), payload.carried()));
+                || !state.isValid() || !ObserverNativeClient.observerSupportsScreen(ObserverRemoteCursorPayloads.CAPABILITY)
+                || !cursorIdentityIsActive(state.familyId(), state.variant(), state.screenProtocol())
+                || !ObserverRemoteSequenceTracker.accept("cursor:" + state.familyId(), target, state.sequence())) return;
+        ObserverOwnedScreenCoordinator.applyCursor(state);
     }
 
     private static boolean cursorIdentityIsActive(String family, String variant, int protocol) {

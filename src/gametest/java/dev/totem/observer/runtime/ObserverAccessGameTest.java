@@ -9,6 +9,17 @@ import net.minecraft.world.level.gamerules.GameRuleType;
 
 /** Real server authority and persistent return-state regressions, without optional modules. */
 public final class ObserverAccessGameTest {
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<java.util.UUID, java.util.UUID> sessionsForTest() {
+        try {
+            var field = ObserverNativeSessionManager.class.getDeclaredField("TARGET_BY_OBSERVER");
+            field.setAccessible(true);
+            return (java.util.Map<java.util.UUID, java.util.UUID>) field.get(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
     @GameTest(maxTicks = 60)
     public void rulesAndFriendshipControlAdmission(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -31,6 +42,14 @@ public final class ObserverAccessGameTest {
             require(helper, !ObserverAccessPolicy.allows(observer, target), "One-way invite was authorized");
             TotemFriendshipApi.inviteOrAccept(server, target.getUUID(), observer.getUUID());
             require(helper, ObserverAccessPolicy.allows(observer, target), "Mutual friend was denied");
+            // A mutual friend cannot grant access to the UI of a third party they observe.
+            var sessions = sessionsForTest();
+            sessions.put(target.getUUID(), java.util.UUID.randomUUID());
+            try {
+                require(helper, !ObserverAccessPolicy.allows(observer, target), "Nested observation was authorized");
+            } finally {
+                sessions.remove(target.getUUID());
+            }
             rules.set(ObserverGameRules.ALLOW_FRIENDS, false, server);
             require(helper, !ObserverAccessPolicy.allows(observer, target), "Friend toggle was ignored");
             rules.set(ObserverGameRules.ALLOW_FRIENDS, true, server);
@@ -61,14 +80,14 @@ public final class ObserverAccessGameTest {
                 var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
                         net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
                 player.saveWithoutId(output);
-                player.removeAttached(ObserverReturnState.TYPE);
+                ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).removeAttached(ObserverReturnState.TYPE);
                 player.load(net.minecraft.world.level.storage.TagValueInput.create(
                         net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
-                require(helper, player.hasAttached(ObserverReturnState.TYPE), "Player save/load lost return attachment");
+                require(helper, ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).hasAttached(ObserverReturnState.TYPE), "Player save/load lost return attachment");
                 ObserverSessionManager.stop(player, true);
                 require(helper, player.gameMode.getGameModeForPlayer() == mode, "Original mode was not restored");
                 require(helper, player.position().distanceToSqr(origin) < 0.001, "Original position was not restored");
-                require(helper, !player.hasAttached(ObserverReturnState.TYPE), "Return state was not removed");
+                require(helper, !((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) player).hasAttached(ObserverReturnState.TYPE), "Return state was not removed");
             }
         } finally { player.discard(); }
         helper.succeed();

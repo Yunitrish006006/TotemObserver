@@ -37,12 +37,19 @@ public final class ObserverHorseScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverHorseScreenPayloads.HorseRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> accept(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverHorseScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverHorseScreenClient::tick);
+    }
+
+    private static void endSession() {
+        remoteOpen = false;
+        remote = null;
+        closeObserverScreen();
     }
 
     private static void tick(Minecraft minecraft) {
         tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { remoteOpen = false; closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 
@@ -190,8 +197,8 @@ public final class ObserverHorseScreenClient {
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressStop) ObserverVanillaScreenSupport.stopObserving(); }
         @Override public void removed() { }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float tick) {
-            super.extractRenderState(graphics, x, y, tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics); extractedFrames++;
         }
     }
 }

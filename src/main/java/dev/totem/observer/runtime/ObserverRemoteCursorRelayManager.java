@@ -22,13 +22,12 @@ public final class ObserverRemoteCursorRelayManager {
 
     public static void accept(ServerPlayer target, ObserverRemoteCursorPayloads.State state) {
         UUID targetId = target.getUUID();
-        if (state.protocolVersion() != ObserverRemoteCursorPayloads.PROTOCOL_VERSION
-                || state.screenProtocol() < 1
-                || !ObserverRemoteCursorPayloads.valid(state.sequence(), state.x(), state.y(),
-                state.contentWidth(), state.contentHeight())) return;
+        if (!state.isValid()) return;
+        // Only forward a canonical registry key, never a free-form string from a client.
+        if (!state.carried().equals(ObserverRemoteCursorPayloads.Carried.from(state.carried().display()))) return;
 
-        boolean owned = ObserverOwnedScreenRelayManager.matchesOpen(
-                targetId, state.familyId(), state.variant(), state.screenProtocol());
+        if (!ObserverScreenSessions.matches(targetId, state.familyId(), state.variant(), state.screenProtocol())) return;
+        boolean owned = !ObserverScreenCapabilities.isReservedVanillaFamily(state.familyId());
         List<UUID> familyObservers;
         if (owned) {
             if (!ObserverNativeSessionManager.ownedProviderAdvertises(
@@ -56,9 +55,7 @@ public final class ObserverRemoteCursorRelayManager {
         if (familyObservers.stream().noneMatch(cursorObservers::contains)) return;
         if (!acceptSequence(targetId, state.familyId(), state.sequence())) return;
         LAST_ACCEPTED_NANOS.put(targetId, now);
-        var relay = new ObserverRemoteCursorPayloads.Relay(targetId, state.protocolVersion(), state.sequence(),
-                state.familyId(), state.variant(), state.screenProtocol(), state.x(), state.y(),
-                state.contentWidth(), state.contentHeight(), state.carried().copy());
+        var relay = new ObserverRemoteCursorPayloads.Relay(targetId, state);
         for (UUID observerId : familyObservers) {
             if (!cursorObservers.contains(observerId)) continue;
             ServerPlayer observer = target.level().getServer().getPlayerList().getPlayer(observerId);

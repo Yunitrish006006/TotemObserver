@@ -8,17 +8,25 @@ TotemObserver owns the cross-cutting runtime behind `/observeui`: server-authori
 
 ## Platform
 
-- Minecraft 26.2
+- Minecraft 26.4
 - Java 25
 - Fabric Loader / Fabric API
-- TotemCore `>=0.7.18 <0.8.0`
-- module version `0.1.3`
+- TotemCore `>=0.7.25 <0.8.0`
+- module version `0.1.8`
 
 ## Ownership model
 
 `TotemCore` owns the stable Observer contracts such as `ObserverScreenProvider`, provider discovery, snapshots, contexts and read-only handles. TotemObserver owns transport, negotiation, session/runtime behavior and vanilla Screen adapters. Feature modules such as TotemNexus, TotemRemnant and TotemAutomata continue to own their production Screen providers.
 
 A feature module provider is discovered through the TotemCore entrypoint. Module-owned Screens negotiate through a generic bounded transport and an exact `familyId + protocolVersion` match, so adding a future provider such as `alchemy_cauldron` does not require adding TotemAlchemy knowledge to TotemObserver. The central `ObserverOwnedScreenProtocols` table is frozen as a compatibility surface for pre-generic transports; new module-owned families must use the generic provider transport instead of adding Observer-specific protocol knowledge.
+
+## Remote GUI state in 0.1.8
+
+During an authorized native observation session the target sends the current logical GUI width and height, pointer position and, for a container, the actual panel origin. Cursor protocol 3 uses dedicated channels on both legs. The server checks the current screen family, variant and protocol, sequence, permissions and receiver capabilities. Samples are limited to 20 per second with a periodic refresh for a stationary pointer.
+
+The observer places the pointer relative to the reconstructed panel, including when the recipe book moves the inventory. Other screens use proportional coordinates. Different responsive layouts can still show different content. This protocol does not send desktop resolution, screenshots or raw keyboard input. Carried items in cursor packets retain only their item ID and count.
+
+Crafting snapshots include recipe book visibility, narrow layout, filtering, selected tab, page and whether a search is active. The search text stays on the target. Optional modules register their production Screen provider once through TotemCore. Observer shares this discovery result across capture, negotiation and read-only display. A missing provider gets unsupported metadata.
 
 ## Commands and world rules
 
@@ -77,7 +85,7 @@ Runtime extraction, VanillaTweaks cleanup, Observer GameTests, cross-module inte
 - `Observer Runtime Validation`: client GameTests, owner-present integration and built-artifact production runtime validation.
 - `Observer 3-JVM E2E`: a dedicated server plus separate target and observer clients.
 
-The current source version is 0.1.3. Successful validation does not itself establish a published release; the Modrinth workflow supports authenticated dry runs and explicit uploads. Any future change from the compatibility packet namespace to `totem-observer:*` remains a separate protocol migration.
+The current source version is 0.1.8. Successful validation does not itself establish a published release; the Modrinth workflow supports authenticated dry runs and explicit uploads. Any future change from the compatibility packet namespace to `totem-observer:*` remains a separate protocol migration.
 
 Current-head CI, local build and independent review evidence are recorded in [VALIDATION.md](VALIDATION.md).
 

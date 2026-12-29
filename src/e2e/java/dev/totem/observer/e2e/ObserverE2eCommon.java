@@ -121,7 +121,7 @@ public final class ObserverE2eCommon implements ModInitializer {
                     throw new AssertionError("ObserverSessionManager.start returned " + result);
                 }
 
-                if (!observer.isSpectator() || !observer.hasAttached(ObserverReturnState.TYPE)) {
+                if (!observer.isSpectator() || !((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) observer).hasAttached(ObserverReturnState.TYPE)) {
                     throw new AssertionError("Survival admission did not preserve a return state");
                 }
                 targetId = target.getUUID();
@@ -143,7 +143,7 @@ public final class ObserverE2eCommon implements ModInitializer {
             if (!sessionPresent) {
                 ServerPlayer observer = findPlayer(server, OBSERVER_NAME);
                 if (observer == null || observer.gameMode.getGameModeForPlayer() != GameType.SURVIVAL
-                        || observer.hasAttached(ObserverReturnState.TYPE)
+                        || ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) observer).hasAttached(ObserverReturnState.TYPE)
                         || observer.position().distanceToSqr(originalPosition) > 0.01) {
                     throw new AssertionError("Observer stop did not restore survival and original position");
                 }
@@ -174,12 +174,13 @@ public final class ObserverE2eCommon implements ModInitializer {
     }
 
     private static int invokeProductionStart(ServerPlayer observer, ServerPlayer target) {
-        try {
-            return observer.level().getServer().getCommands().getDispatcher().execute(
-                    "observeui " + target.getGameProfile().name(), observer.createCommandSourceStack());
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
-            throw new RuntimeException("Failed to execute /observeui as a non-OP friend", error);
-        }
+        int[] result = {0};
+        var source = observer.createCommandSourceStack().withCallback((success, value) -> {
+            if (success) result[0] = value;
+        });
+        observer.level().getServer().getCommands().performPrefixedCommand(
+                source, "observeui " + target.getGameProfile().name());
+        return result[0];
     }
 
     private static ServerPlayer findPlayer(MinecraftServer server, String name) {

@@ -92,7 +92,7 @@ public final class ObserverOwnedScreenPayloads {
         buf.writeVarInt(remoteSlots.size());
         int totalStackBytes = 0;
         for (ItemStack stack : remoteSlots) {
-            RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registryAccess());
+            RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registries(), buf.ids());
             try {
                 ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.encode(encoded, stack);
                 int size = encoded.readableBytes();
@@ -119,7 +119,7 @@ public final class ObserverOwnedScreenPayloads {
             byte[] bytes = buf.readByteArray(MAX_STACK_BYTES);
             if ((totalStackBytes += bytes.length) > MAX_TOTAL_STACK_BYTES)
                 throw new IllegalArgumentException("Observer ItemStack payload total is too large");
-            RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), buf.registryAccess());
+            RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), buf.registries(), buf.ids());
             try {
                 ItemStack stack = ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.decode(encoded);
                 if (encoded.readableBytes() != 0) throw new IllegalArgumentException("Trailing Observer ItemStack bytes");

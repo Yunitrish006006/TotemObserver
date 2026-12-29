@@ -116,7 +116,7 @@ public final class ObserverRemnantSidebarE2eBridge implements ClientModInitializ
             var slot=screen.getMenu().getSlot(((BackpackPanelMenuAccess)screen.getMenu()).totem$getBackpackPanelSlotStart()+index);
             require(slot.x>-1000&&slot.y>-1000,"Deep slot viewport missing");
             screen.mouseClicked(new MouseButtonEvent(1,1,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
-            screen.mouseScrolled(1,1,0,-1);screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_A,0,0));
+            screen.mouseScrolled(1,1,0,-1);screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_A, 0, 0, false));
             require(panel.getItem(index).getCount()==13,"Readonly input changed contents");
             if(!screenshotRequested) {
                 screenshotRequested=true;String name=key();

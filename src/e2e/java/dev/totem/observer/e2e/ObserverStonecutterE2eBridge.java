@@ -67,7 +67,7 @@ public final class ObserverStonecutterE2eBridge implements ClientModInitializer 
             }
             StonecutterScreen screen = (StonecutterScreen) minecraft.gui.screen();
             if (!ObserverE2eMenuAssertions.hasNonEmptySlots(screen, 0, 1)
-                    || screen.getMenu().getNumberOfVisibleRecipes() < 1) {
+                    || screen.getMenu().getVisibleRecipes().size() < 1) {
                 fail("Stonecutter production Menu did not apply relayed input, result, and recipes");
                 return;
             }

@@ -80,7 +80,7 @@ public final class ObserverAutomataCopperGolemE2eBridge implements ClientModInit
 
         if (observerSeen && observerSaved && !observerClosed
                 && !dev.totem.observer.client.ObserverOwnedScreenCoordinator.isActive(
-                "automata_copper_golem", "", 1)
+                "automata_copper_golem", "", ObserverOwnedE2eSnapshots.protocol("automata_copper_golem"))
                 && minecraft.gui.screen() == null) {
             observerClosed = true;
             ObserverE2eCommon.marker("observer-native-automata-copper-golem-closed.txt",

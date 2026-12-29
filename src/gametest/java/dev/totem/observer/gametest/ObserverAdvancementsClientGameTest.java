@@ -3,6 +3,7 @@ package dev.totem.observer.gametest;
 import dev.totem.observer.client.ObserverAdvancementsScreenClient;
 import dev.totem.observer.client.ObserverNativeClient;
 import dev.totem.observer.network.ObserverAdvancementsScreenPayloads;
+import dev.totem.observer.network.ObserverRemoteCursorPayloads;
 import dev.totem.observer.network.ObserverNativePayloads;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -127,9 +128,9 @@ public final class ObserverAdvancementsClientGameTest implements FabricClientGam
     private static void receiveCursor(UUID targetId, net.minecraft.client.gui.screens.Screen screen, long sequence, float cursorX, float cursorY) {
         var identity = dev.totem.observer.client.ObserverVanillaScreenIdentity.classifyObserver(screen).orElseThrow();
         var payload = new dev.totem.observer.network.ObserverRemoteCursorPayloads.Relay(
-                targetId, dev.totem.observer.network.ObserverRemoteCursorPayloads.PROTOCOL_VERSION,
+                targetId, new ObserverRemoteCursorPayloads.State(ObserverRemoteCursorPayloads.PROTOCOL_VERSION,
                 sequence, identity.family(), identity.variant(), identity.protocol(), cursorX, cursorY,
-                screen.width, screen.height, net.minecraft.world.item.ItemStack.EMPTY);
+                ObserverRemoteCursorPayloads.Layout.full(screen.width, screen.height), ObserverRemoteCursorPayloads.Carried.EMPTY));
         invoke(dev.totem.observer.client.ObserverOwnedScreenTransportClient.class, "acceptCursor",
                 new Class<?>[]{dev.totem.observer.network.ObserverRemoteCursorPayloads.Relay.class}, payload);
     }

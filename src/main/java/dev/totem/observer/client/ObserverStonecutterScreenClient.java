@@ -54,6 +54,7 @@ public final class ObserverStonecutterScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverStonecutterScreenPayloads.StonecutterRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverStonecutterScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverStonecutterScreenClient::tick);
     }
 
@@ -61,10 +62,15 @@ public final class ObserverStonecutterScreenClient {
         return screen instanceof StonecutterScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 
@@ -87,20 +93,24 @@ public final class ObserverStonecutterScreenClient {
             StonecutterScreen screen, long sequence) {
         StonecutterMenu menu = screen.getMenu();
         StonecutterScreenAccessor accessor = (StonecutterScreenAccessor) screen;
-        int recipeCount = Math.min(menu.getNumberOfVisibleRecipes(), ObserverStonecutterScreenPayloads.MAX_RECIPES);
+        int recipeCount = Math.min(menu.getVisibleRecipes().size(), ObserverStonecutterScreenPayloads.MAX_RECIPES);
         int selected = menu.getSelectedRecipeIndex();
         if (selected >= recipeCount) selected = -1;
         boolean hasInput = menu.hasInputItem();
         boolean resultAvailable = menu.slots.size() > 1 && !menu.slots.get(1).getItem().isEmpty();
         List<ObserverStonecutterScreenPayloads.RecipeState> recipes = captureRecipes(menu, recipeCount);
         int maxStartIndex = Math.max(0, Math.ceilDiv(recipeCount, RECIPE_COLUMNS) - RECIPE_ROWS) * RECIPE_COLUMNS;
-        int startIndex = Math.max(0, Math.min(accessor.totem$getStartIndex(), maxStartIndex));
+        var area = accessor.totem$getRecipeArea();
+        int maxScroll = maxScroll(area);
+        float offset = maxStartIndex == 0 || maxScroll == 0 ? 0.0F
+                : (float) Math.clamp(area.getScrollAmount() / maxScroll, 0.0, 1.0);
+        int startIndex = Math.round(offset * (maxStartIndex / RECIPE_COLUMNS)) * RECIPE_COLUMNS;
         return new ObserverStonecutterScreenPayloads.StonecutterState(
                 ObserverStonecutterScreenPayloads.PROTOCOL_VERSION, sequence, true,
                 ObserverStonecutterScreenPayloads.FAMILY_ID, screen.getClass().getName(),
                 screen.getTitle() == null ? "" : screen.getTitle().getString(),
-                selected, recipeCount, startIndex, accessor.totem$getScrollOffs(),
-                accessor.totem$getDisplayRecipes(), hasInput, resultAvailable, recipes, captureSlots(menu));
+                selected, recipeCount, startIndex, offset,
+                hasInput, hasInput, resultAvailable, recipes, captureSlots(menu));
     }
 
     private static List<ObserverStonecutterScreenPayloads.RecipeState> captureRecipes(
@@ -185,14 +195,24 @@ public final class ObserverStonecutterScreenClient {
             ObserverVanillaScreenSupport.applyMenu(screen.getMenu(), remoteSlots);
             screen.getMenu().slotsChanged(screen.getMenu().container);
             if (remoteSelectedRecipeIndex >= 0
-                    && remoteSelectedRecipeIndex < screen.getMenu().getNumberOfVisibleRecipes()) {
+                    && remoteSelectedRecipeIndex < screen.getMenu().getVisibleRecipes().size()) {
                 screen.getMenu().clickMenuButton(minecraft.player, remoteSelectedRecipeIndex);
             }
             StonecutterScreenAccessor accessor = (StonecutterScreenAccessor) (Object) screen;
-            accessor.totem$setScrollOffs(remoteScrollOffset);
-            accessor.totem$setStartIndex(remoteStartIndex);
-            accessor.totem$setDisplayRecipes(remoteDisplayRecipes);
+            var area = accessor.totem$getRecipeArea();
+            if (area != null) area.setScrollAmount(remoteScrollOffset * maxScroll(area));
         }
+    }
+
+    private static int maxScroll(net.minecraft.client.gui.components.ScrollableLayout area) {
+        if (area == null) return 0;
+        int[] max = {0};
+        area.visitChildren(child -> {
+            if (child instanceof net.minecraft.client.gui.components.AbstractScrollArea scroll) {
+                max[0] = Math.max(max[0], scroll.maxScrollAmount());
+            }
+        });
+        return max[0];
     }
 
     private static void closeObserverScreen() {
@@ -224,8 +244,8 @@ public final class ObserverStonecutterScreenClient {
         @Override public void onClose() {
             if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving();
         }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics);
             extractedFrames++;
         }
     }

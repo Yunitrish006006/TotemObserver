@@ -61,6 +61,7 @@ public final class ObserverNativeBookScreenClient {
                 ObserverBookScreenPayloads.BookRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload))
         );
+        ObserverNativeClient.onSessionEnd(ObserverNativeBookScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverNativeBookScreenClient::tick);
     }
 
@@ -79,6 +80,11 @@ public final class ObserverNativeBookScreenClient {
         return extractedFrames;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) {
             targetBookOpen = false;
@@ -88,8 +94,7 @@ public final class ObserverNativeBookScreenClient {
         }
 
         if (!ObserverNativeClient.observerSessionActive()) {
-            clearRemote();
-            closeObserverScreen();
+            endSession();
             return;
         }
 
@@ -396,8 +401,8 @@ public final class ObserverNativeBookScreenClient {
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public boolean isPauseScreen() { return false; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
-            super.extractRenderState(g, x, y, tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g); extractedFrames++;
         }
     }
 
@@ -409,8 +414,8 @@ public final class ObserverNativeBookScreenClient {
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public boolean isPauseScreen() { return false; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
-            super.extractRenderState(g, x, y, tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g); extractedFrames++;
         }
     }
 
@@ -420,8 +425,8 @@ public final class ObserverNativeBookScreenClient {
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public boolean isPauseScreen() { return false; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
-            super.extractRenderState(g, x, y, tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g); extractedFrames++;
         }
     }
 
@@ -431,8 +436,8 @@ public final class ObserverNativeBookScreenClient {
         }
         @Override public boolean totem$isObserverReadOnly() { return true; }
         @Override public void onClose() { if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving(); }
-        @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float tick) {
-            super.extractRenderState(g, x, y, tick); extractedFrames++;
+        @Override public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g); extractedFrames++;
         }
     }
 }

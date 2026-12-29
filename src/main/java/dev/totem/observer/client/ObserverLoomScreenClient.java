@@ -75,6 +75,7 @@ public final class ObserverLoomScreenClient {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ObserverLoomScreenPayloads.LoomRelay.TYPE,
                 (payload, context) -> context.client().execute(() -> acceptRelay(payload)));
+        ObserverNativeClient.onSessionEnd(ObserverLoomScreenClient::endSession);
         ClientTickEvents.END_CLIENT_TICK.register(ObserverLoomScreenClient::tick);
     }
 
@@ -82,10 +83,15 @@ public final class ObserverLoomScreenClient {
         return screen instanceof LoomScreen;
     }
 
+    private static void endSession() {
+        clearRemote();
+        closeObserverScreen();
+    }
+
     private static void tick(Minecraft minecraft) {
         if (!ObserverNativeClient.targetStateEnabled() || minecraft.player == null || minecraft.level == null) closeTarget(false);
         else tickTarget(minecraft);
-        if (!ObserverNativeClient.observerSessionActive()) { clearRemote(); closeObserverScreen(); }
+        if (!ObserverNativeClient.observerSessionActive()) { endSession(); }
         else if (remoteOpen) ensureObserverScreen();
     }
 
@@ -122,11 +128,14 @@ public final class ObserverLoomScreenClient {
                 .map(layer -> new ObserverLoomScreenPayloads.BannerLayerState(
                         layer.pattern().value().assetId().toString(), layer.color().getId()))
                 .toList();
+        double maxScroll = Math.max(0, ((patternStates.size() + PATTERN_COLUMNS - 1) / PATTERN_COLUMNS - PATTERN_ROWS) * 14.0);
+        var area = accessor.totem$getRecipeArea();
+        double scroll = Math.clamp(area == null ? accessor.totem$getPatternScrollAmount() : area.getScrollAmount(), 0.0, maxScroll);
         return new ObserverLoomScreenPayloads.LoomState(
                 ObserverLoomScreenPayloads.PROTOCOL_VERSION, sequence, true,
                 ObserverLoomScreenPayloads.FAMILY_ID, screen.getClass().getName(),
                 screen.getTitle() == null ? "" : screen.getTitle().getString(),
-                menu.getSelectedBannerPatternIndex(), accessor.totem$getStartRow(), accessor.totem$getScrollOffs(),
+                menu.getSelectedBannerPatternIndex(), (int) (scroll / 14.0), maxScroll == 0 ? 0.0F : (float) (scroll / maxScroll),
                 accessor.totem$getDisplayPatterns(), accessor.totem$getHasMaxPatterns(), resultAvailable,
                 resultBaseColorId, patternStates, resultLayers, captureSlots(menu));
     }
@@ -206,8 +215,10 @@ public final class ObserverLoomScreenClient {
             ItemStack result = menu.getResultSlot().getItem();
             if (!result.isEmpty()) result.set(DataComponents.BANNER_PATTERNS, bannerLayers(remoteResultLayers));
             LoomScreenAccessor accessor = (LoomScreenAccessor) (Object) screen;
-            accessor.totem$setScrollOffs(remoteScrollOffset);
-            accessor.totem$setStartRow(remoteStartRow);
+            double maxScroll = Math.max(0, ((remotePatterns.size() + PATTERN_COLUMNS - 1) / PATTERN_COLUMNS - PATTERN_ROWS) * 14.0);
+            double scroll = Math.clamp(remoteScrollOffset, 0.0F, 1.0F) * maxScroll;
+            accessor.totem$setPatternScrollAmount(scroll);
+            if (accessor.totem$getRecipeArea() != null) accessor.totem$getRecipeArea().setScrollAmount(scroll);
             accessor.totem$setDisplayPatterns(remoteDisplayPatterns);
             accessor.totem$setHasMaxPatterns(remoteHasMaxPatterns);
         }
@@ -243,8 +254,8 @@ public final class ObserverLoomScreenClient {
         @Override public void onClose() {
             if (!suppressObserverScreenStop) ObserverVanillaScreenSupport.stopObserving();
         }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            super.extractRenderState(graphics);
             extractedFrames++;
         }
     }

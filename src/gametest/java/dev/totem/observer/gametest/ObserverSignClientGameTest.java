@@ -75,10 +75,12 @@ public final class ObserverSignClientGameTest implements FabricClientGameTest {
         var accessor = (dev.totem.observer.mixin.client.AbstractSignEditScreenAccessor) minecraft.gui.screen();
         var text = accessor.totem$getText().asImmutable();
         var expectedColor = net.minecraft.world.item.DyeColor.byName(color, net.minecraft.world.item.DyeColor.BLACK);
-        int renderedColor = glowing ? expectedColor.getTextColor()
-                : net.minecraft.client.renderer.blockentity.AbstractSignRenderer.getDarkColor(text);
+        int renderedColor = (glowing ? net.minecraft.client.renderer.blockentity.AbstractSignRenderer.BRIGHT_TEXT_COLORS
+                : net.minecraft.client.renderer.blockentity.AbstractSignRenderer.DARK_TEXT_COLORS).pick(expectedColor);
         if (text.getColor() != expectedColor || text.hasGlowingText() != glowing
-                || accessor.totem$getTextColor() != renderedColor || accessor.totem$getLine() != line
+                || accessor.totem$getTextColor() != renderedColor || !minecraft.gui.screen().children().stream()
+                .filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                .skip(line).findFirst().orElseThrow().isFocused()
                 || accessor.totem$getSlot() != (front ? net.minecraft.world.level.block.entity.SignTextSlot.FRONT
                 : net.minecraft.world.level.block.entity.SignTextSlot.BACK)) {
             throw new AssertionError("Production sign style, side or current line differs from relay");

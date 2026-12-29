@@ -2,6 +2,7 @@ package dev.totem.observer.runtime;
 
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.observer.TotemObserver;
+import dev.totem.observer.network.ObserverOwnedScreenProtocols;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,16 +19,19 @@ final class ObserverNexusTerrainRelay {
     private ObserverNexusTerrainRelay() { }
 
     static void enqueue(ServerPlayer target, ServerPlayer observer, ObserverScreenSnapshot snapshot) {
-        if (!snapshot.familyId().equals("nexus") || snapshot.protocolVersion() != 5 || !snapshot.variant().equals("map")
+        int protocol = snapshot.protocolVersion();
+        if (!snapshot.familyId().equals("nexus")
+                || protocol < 5 || !ObserverOwnedScreenProtocols.accepts("nexus", protocol)
+                || !snapshot.variant().equals("map")
                 || !FabricLoader.getInstance().isModLoaded("totem-nexus")) return;
         try {
             int id = Integer.parseInt(snapshot.metadata().getOrDefault("terrain_map", "-1"));
             int x = Integer.parseInt(snapshot.metadata().getOrDefault("terrain_x", "0"));
             int z = Integer.parseInt(snapshot.metadata().getOrDefault("terrain_z", "0"));
             int radius = Integer.parseInt(snapshot.metadata().getOrDefault("terrain_radius", "0"));
-            BooleanSupplier valid = () -> ObserverOwnedScreenRelayManager.matchesOpen(target.getUUID(), "nexus", "map", 5)
+            BooleanSupplier valid = () -> ObserverOwnedScreenRelayManager.matchesOpen(target.getUUID(), "nexus", "map", protocol)
                     && ObserverAccessPolicy.allows(observer, target)
-                    && ObserverNativeSessionManager.ownedProviderAdvertises(observer, "nexus", 5)
+                    && ObserverNativeSessionManager.ownedProviderAdvertises(observer, "nexus", protocol)
                     && ObserverNativeSessionManager.observerIdsForTarget(target.getUUID(),
                     dev.totem.observer.network.ObserverOwnedScreenCapability.CAPABILITY).contains(observer.getUUID());
             Owner.ENQUEUE.invoke(null, target, observer, id, x, z, radius, valid);

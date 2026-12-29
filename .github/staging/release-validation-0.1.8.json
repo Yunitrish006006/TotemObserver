@@ -1,0 +1,12 @@
+{
+  "version": "0.1.8",
+  "java": 25,
+  "minecraft": "26.4",
+  "artifact": "totem-observer-0.1.8.jar",
+  "sha512": "3e7894b98c8e29ce5022119e421cc87141e1f1843641e3feb3a6360c47df876fd85c3ec0a9831e7f8f0788493d7ae360390c01ab85a4d9c7ce3d940c2c9137c9",
+  "core_version": "0.7.25",
+  "core_source_commit": "40f14c18fb1261c3530e46bd6355a656b75dd4bb",
+  "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
+  "validation_scope": "Minecraft 26.4 candidate with cursor protocol 3 and module-owned Screen integration. Build, Observer Runtime Validation and Observer 3-JVM E2E must pass on the release source before upload.",
+  "independent_review": "The port review identified artifact metadata and Windows classpath portability. Both are included here. Check PR review and CI results for the final candidate."
+}

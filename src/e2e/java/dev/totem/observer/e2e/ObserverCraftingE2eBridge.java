@@ -6,14 +6,14 @@ import dev.totem.observer.network.ObserverNativeScreenPayloads;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import dev.totem.core.api.v1.client.observer.ObserverReadOnlyScreen;
 
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 
 /**
- * Upgrades the existing three-JVM Inventory proof to the specialized crafting family without
+ * Exercises native 3x3 crafting after the module-owned inventory, without
  * duplicating the rest of the world/HUD/generic/Stop lifecycle driver.
  */
 public final class ObserverCraftingE2eBridge implements ClientModInitializer {
@@ -43,20 +43,20 @@ public final class ObserverCraftingE2eBridge implements ClientModInitializer {
     }
 
     private static void tickTarget(Minecraft minecraft) {
-        if (targetProofWritten || !(minecraft.gui.screen() instanceof InventoryScreen)) {
+        if (targetProofWritten || !(minecraft.gui.screen() instanceof CraftingScreen)) {
             return;
         }
         if (!getBoolean(CRAFTING, "targetOpen") || getLong(CRAFTING, "nextTargetSequence") <= 0L) {
             return;
         }
         if (getBoolean(GENERIC_CONTAINER, "targetContainerOpen")) {
-            fail("Generic container sender remained active while player_2x2 crafting semantics were negotiated");
+            fail("Generic container sender remained active while table_3x3 crafting semantics were negotiated");
             return;
         }
         targetProofWritten = true;
         ObserverE2eCommon.marker(
                 "target-native-container-state-sent.txt",
-                "Target sent player_2x2 crafting semantic state for real InventoryScreen; generic container sender stayed closed.\n"
+                "Target sent table_3x3 crafting semantic state for real CraftingScreen; generic container sender stayed closed.\n"
         );
         ObserverE2eCommon.marker(
                 "target-native-crafting-sender-priority-suppressed.txt",
@@ -65,11 +65,12 @@ public final class ObserverCraftingE2eBridge implements ClientModInitializer {
     }
 
     private static void tickObserver(Minecraft minecraft) {
-        if (observerProofWritten || !(minecraft.gui.screen() instanceof InventoryScreen)
+        if (observerProofWritten || !(minecraft.gui.screen() instanceof CraftingScreen)
                 || !(minecraft.gui.screen() instanceof ObserverReadOnlyScreen)) {
             return;
         }
-        if (!getBoolean(CRAFTING, "remoteOpen")
+        if (!dev.totem.observer.client.ObserverOwnedScreenCoordinator.hasRemoteCursor()
+                || !getBoolean(CRAFTING, "remoteOpen")
                 || ObserverE2eSequenceEvidence.accepted(
                         ObserverNativeScreenPayloads.FAMILY_CRAFTING) <= 0L
                 || getLong(CRAFTING, "extractedFrames") <= 0L) {
@@ -80,16 +81,16 @@ public final class ObserverCraftingE2eBridge implements ClientModInitializer {
         int gridHeight = getInt(CRAFTING, "remoteGridHeight");
         int remoteSlotCount = getListSize(CRAFTING, "remoteSlots");
         int productionSlotCount = dev.totem.observer.client.ObserverVanillaSlotBoundary.count(
-                ((InventoryScreen) minecraft.gui.screen()).getMenu());
-        if (!"player_2x2".equals(variant) || gridWidth != 2 || gridHeight != 2
+                ((CraftingScreen) minecraft.gui.screen()).getMenu());
+        if (!"table_3x3".equals(variant) || gridWidth != 3 || gridHeight != 3
                 || remoteSlotCount < 46 || remoteSlotCount != productionSlotCount) {
-            fail("Unexpected Inventory crafting semantic state: variant=" + variant
+            fail("Unexpected table crafting semantic state: variant=" + variant
                     + " grid=" + gridWidth + "x" + gridHeight
                     + " remoteSlots=" + remoteSlotCount + " productionSlots=" + productionSlotCount);
             return;
         }
         if (getBoolean(GENERIC_CONTAINER, "remoteContainerOpen")) {
-            fail("Observer received competing generic container state while rendering player_2x2 crafting semantics");
+            fail("Observer received competing generic container state while rendering table_3x3 crafting semantics");
             return;
         }
 
@@ -97,7 +98,7 @@ public final class ObserverCraftingE2eBridge implements ClientModInitializer {
         observerProofWritten = true;
         ObserverE2eCommon.marker(
                 "observer-native-container-ok.txt",
-                "Observer rendered player_2x2 Inventory crafting semantics in the production InventoryScreen with "
+                "Observer rendered table_3x3 table crafting semantics in the production CraftingScreen with "
                         + remoteSlotCount + " matching production Menu slots and no competing generic container mirror.\n"
         );
         ObserverE2eCommon.marker(

@@ -9,6 +9,4 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(AbstractRecipeBookScreen.class)
 public interface AbstractRecipeBookScreenAccessor {
     @Accessor("recipeBookComponent") RecipeBookComponent<?> totem$getRecipeBookComponent();
-    @Accessor("widthTooNarrow") boolean totem$getWidthTooNarrow();
-    @Accessor("widthTooNarrow") void totem$setWidthTooNarrow(boolean value);
 }

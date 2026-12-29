@@ -1,6 +1,7 @@
 package dev.totem.observer.network;
 
 import dev.totem.observer.TotemObserver;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -8,17 +9,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
-import io.netty.buffer.Unpooled;
 
-/** Stable capability and bounded packets for the independent remote cursor stream. */
+/** Both ends negotiate the v3 channel. Each sample carries a complete GUI layout. */
 public final class ObserverRemoteCursorPayloads {
     public static final long CAPABILITY = 1L << 24;
-    public static final int PROTOCOL_VERSION = 2;
+    public static final int PROTOCOL_VERSION = 3;
     public static final int MAX_CONTENT_SIZE = 4096;
     public static final int MAX_UPDATES_PER_SECOND = 20;
     private static final int MAX_FAMILY = 64;
     private static final int MAX_VARIANT = 64;
-    private static final int MAX_CURSOR_STACK_BYTES = 16 * 1024;
 
     private ObserverRemoteCursorPayloads() { }
 
@@ -29,55 +28,96 @@ public final class ObserverRemoteCursorPayloads {
                 && x >= 0 && x < width && y >= 0 && y < height;
     }
 
+    /** Full logical GUI dimensions, plus the real panel origin when a menu is present. */
+    public record Layout(int width, int height, boolean panel, int left, int top, boolean recipeBookOpen) {
+        public Layout {
+            if (width < 1 || width > MAX_CONTENT_SIZE || height < 1 || height > MAX_CONTENT_SIZE
+                    || left < -MAX_CONTENT_SIZE || left >= width || top < -MAX_CONTENT_SIZE || top >= height
+                    || (!panel && (left != 0 || top != 0 || recipeBookOpen))) {
+                throw new IllegalArgumentException("Invalid Observer layout");
+            }
+        }
+
+        public static Layout full(int width, int height) {
+            return new Layout(width, height, false, 0, 0, false);
+        }
+
+        public int projectX(float x, Layout destination) {
+            return panel && destination.panel ? (int) x - left + destination.left
+                    : (int) (x * destination.width / width);
+        }
+
+        public int projectY(float y, Layout destination) {
+            return panel && destination.panel ? (int) y - top + destination.top
+                    : (int) (y * destination.height / height);
+        }
+    }
+
+    // Never serialize the original stack. No component can carry private names, books or containers.
+    public record Carried(String itemId, int count) {
+        public static final Carried EMPTY = new Carried("", 0);
+
+        public Carried {
+            if (count < 0 || count > 99 || itemId.length() > 256 || itemId.isEmpty() != (count == 0)
+                    || (count != 0 && Identifier.tryParse(itemId) == null)) {
+                throw new IllegalArgumentException("Invalid Observer item");
+            }
+        }
+
+        public static Carried from(ItemStack stack) {
+            if (stack.isEmpty() || stack.getCount() > 99) return EMPTY;
+            var key = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return key.length() > 256 ? EMPTY : new Carried(key, stack.getCount());
+        }
+
+        public ItemStack display() {
+            return count == 0 ? ItemStack.EMPTY
+                    : new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId)), count);
+        }
+    }
+
     public record State(int protocolVersion, long sequence, String familyId, String variant, int screenProtocol,
-                        float x, float y, int contentWidth, int contentHeight, ItemStack carried)
-            implements CustomPacketPayload {
-        public static final Type<State> TYPE = new Type<>(id("observer_remote_cursor_state_v2"));
+                        float x, float y, Layout layout, Carried carried) implements CustomPacketPayload {
+        public static final Type<State> TYPE = new Type<>(id("observer_remote_cursor_state_v3"));
         public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.of(
-                (buf, value) -> write(buf, value.protocolVersion(), value.sequence(), value.familyId(), value.variant(),
-                        value.screenProtocol(), value.x(), value.y(), value.contentWidth(), value.contentHeight(), value.carried()),
+                (buf, value) -> {
+                    buf.writeVarInt(value.protocolVersion);
+                    buf.writeVarLong(value.sequence);
+                    buf.writeUtf(value.familyId, MAX_FAMILY);
+                    buf.writeUtf(value.variant, MAX_VARIANT);
+                    buf.writeVarInt(value.screenProtocol);
+                    buf.writeFloat(value.x);
+                    buf.writeFloat(value.y);
+                    buf.writeVarInt(value.layout.width);
+                    buf.writeVarInt(value.layout.height);
+                    buf.writeBoolean(value.layout.panel);
+                    buf.writeShort(value.layout.left);
+                    buf.writeShort(value.layout.top);
+                    buf.writeBoolean(value.layout.recipeBookOpen);
+                    buf.writeUtf(value.carried.itemId, 256);
+                    buf.writeVarInt(value.carried.count);
+                },
                 buf -> new State(buf.readVarInt(), buf.readVarLong(), buf.readUtf(MAX_FAMILY), buf.readUtf(MAX_VARIANT),
-                        buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(),
-                        readStack(buf)));
-        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+                        buf.readVarInt(), buf.readFloat(), buf.readFloat(),
+                        new Layout(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readShort(), buf.readShort(), buf.readBoolean()),
+                        new Carried(buf.readUtf(256), buf.readVarInt())));
+
+        public boolean isValid() {
+            return protocolVersion == PROTOCOL_VERSION && screenProtocol > 0 && !familyId.isBlank()
+                    && valid(sequence, x, y, layout.width, layout.height);
+        }
+
+        @Override public Type<State> type() { return TYPE; }
     }
 
-    public record Relay(UUID targetId, int protocolVersion, long sequence, String familyId, String variant, int screenProtocol,
-                        float x, float y, int contentWidth, int contentHeight, ItemStack carried)
-            implements CustomPacketPayload {
-        public static final Type<Relay> TYPE = new Type<>(id("observer_remote_cursor_relay_v2"));
+    public record Relay(UUID targetId, State state) implements CustomPacketPayload {
+        public static final Type<Relay> TYPE = new Type<>(id("observer_remote_cursor_relay_v3"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Relay> CODEC = StreamCodec.of(
-                (buf, value) -> { buf.writeUUID(value.targetId()); write(buf, value.protocolVersion(), value.sequence(),
-                        value.familyId(), value.variant(), value.screenProtocol(), value.x(), value.y(), value.contentWidth(), value.contentHeight(), value.carried()); },
-                buf -> new Relay(buf.readUUID(), buf.readVarInt(), buf.readVarLong(), buf.readUtf(MAX_FAMILY),
-                        buf.readUtf(MAX_VARIANT), buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(),
-                        readStack(buf)));
-        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
-    }
-
-    private static void write(RegistryFriendlyByteBuf buf, int protocol, long sequence, String family, String variant, int screenProtocol,
-                              float x, float y, int width, int height, ItemStack carried) {
-        buf.writeVarInt(protocol); buf.writeVarLong(sequence); buf.writeUtf(family, MAX_FAMILY);
-        buf.writeUtf(variant, MAX_VARIANT); buf.writeVarInt(screenProtocol); buf.writeFloat(x); buf.writeFloat(y); buf.writeVarInt(width);
-        buf.writeVarInt(height);
-        RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registryAccess());
-        try {
-            ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.encode(encoded, carried);
-            if (encoded.readableBytes() > MAX_CURSOR_STACK_BYTES)
-                throw new IllegalArgumentException("Observer carried stack is too large");
-            byte[] bytes = new byte[encoded.readableBytes()]; encoded.getBytes(encoded.readerIndex(), bytes);
-            buf.writeByteArray(bytes);
-        } finally { encoded.release(); }
-    }
-
-    private static ItemStack readStack(RegistryFriendlyByteBuf buf) {
-        byte[] bytes = buf.readByteArray(MAX_CURSOR_STACK_BYTES);
-        RegistryFriendlyByteBuf encoded = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), buf.registryAccess());
-        try {
-            ItemStack stack = ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC.decode(encoded);
-            if (encoded.readableBytes() != 0) throw new IllegalArgumentException("Trailing Observer carried stack bytes");
-            return stack;
-        } finally { encoded.release(); }
+                (buf, value) -> {
+                    buf.writeUUID(value.targetId);
+                    State.CODEC.encode(buf, value.state);
+                }, buf -> new Relay(buf.readUUID(), State.CODEC.decode(buf)));
+        @Override public Type<Relay> type() { return TYPE; }
     }
 
     private static Identifier id(String path) {
