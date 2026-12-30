@@ -1,5 +1,13 @@
 # TotemObserver
 
+**0.1.8 · Minecraft 26.4** · [GitHub Releases](https://github.com/Yunitrish006006/TotemObserver/releases) · [更新紀錄](CHANGELOG.md)
+
+## 安裝與操作
+
+用戶端與伺服器請使用 Minecraft 26.4、Java 25 以上、Fabric Loader 0.20.1 以上，以及對應 26.4 的 [Fabric API](https://modrinth.com/mod/fabric-api)。需安裝 TotemCore，建議使用 [0.7.25](https://github.com/Yunitrish006006/TotemCore/releases/tag/v0.7.25)，相容範圍為 `>=0.7.25 <0.8.0`。將 `totem-observer-0.1.8.jar` 和必要模組放進 `mods`，升級時請移除同模組的舊檔。
+
+伺服器、觀察者與被觀察者都要安裝 0.1.8。管理員可用 `/observeui <玩家名稱>` 開始觀察，用 `/observeui stop` 或 Esc 結束。觀察時只能查看畫面。好友觀察預設關閉，開啟後也只允許雙向好友。
+
 Dedicated Observer View runtime for the Totem Minecraft ecosystem.
 
 An opt-in, loopback-only multiplayer web client prototype now provides custom-account registration, login and revocable connection sessions through an embedded Observer bridge. See the [Flutter client instructions](client_flutter/README.md) for activation and [multiplayer client progress](docs/multiplayer-client-progress.md) for validation and the remaining gameplay roadmap. Player/world access is still under development.
@@ -10,7 +18,7 @@ TotemObserver owns the cross-cutting runtime behind `/observeui`: server-authori
 
 - Minecraft 26.4
 - Java 25
-- Fabric Loader / Fabric API
+- Fabric Loader 0.20.1+ and Fabric API for 26.4
 - TotemCore `>=0.7.25 <0.8.0`
 - module version `0.1.8`
 
@@ -87,9 +95,9 @@ Runtime extraction, VanillaTweaks cleanup, Observer GameTests, cross-module inte
 
 The current source version is 0.1.8. Successful validation does not itself establish a published release; the Modrinth workflow supports authenticated dry runs and explicit uploads. Any future change from the compatibility packet namespace to `totem-observer:*` remains a separate protocol migration.
 
-Current-head CI, local build and independent review evidence are recorded in [VALIDATION.md](VALIDATION.md).
+See the [0.1.8 build](https://github.com/Yunitrish006006/TotemObserver/actions/runs/52578541575), [runtime checks](https://github.com/Yunitrish006006/TotemObserver/actions/runs/52578541643) and [three-JVM tests](https://github.com/Yunitrish006006/TotemObserver/actions/runs/52578541611). [VALIDATION.md](VALIDATION.md) records the historical 0.1.3 baseline.
 
-The source imported here is based on the fully validated TotemVanillaTweaks Observer branch at commit `7b451cedd5cc4f646df10178b3d14b26ff4689ff`. This repository also independently compiles and assembles the extracted runtime on Java 25 against pinned TotemCore 0.7.18.
+The source imported here is based on the fully validated TotemVanillaTweaks Observer branch at commit `7b451cedd5cc4f646df10178b3d14b26ff4689ff`. This repository also independently compiles and assembles the extracted runtime on Java 25 against pinned TotemCore 0.7.25.
 
 ## License
 
@@ -101,18 +109,18 @@ Repository secrets `MODRINTH_TOKEN` and `MODRINTH_PROJECT_ID` select the authori
 
 - Pushes affecting release files on `main` or `release/**` run authenticated, read-only validation. Manual runs also default to `dry_run=true`.
 - An explicit manual run on `main` with `dry_run=false` uploads the version only after Build, Observer Runtime Validation and Observer 3-JVM E2E pass for that exact commit.
-- The publisher builds against pinned Core 0.7.18, checks JAR identity and incompatibility metadata, requires a version changelog, checks the authenticated member's upload permission, and rejects a conflicting existing version.
+- The publisher builds against pinned Core 0.7.25, checks JAR identity and incompatibility metadata, requires a version changelog, checks the authenticated member's upload permission, and rejects a conflicting existing version.
 - Successful uploads are read back to verify the file SHA-512, version, loader, Minecraft version and dependencies. Identical existing versions are verified without a duplicate upload. Sanitized evidence and the built JAR are retained as workflow artifacts; uploads also record a staging publication marker.
 - Read-only validation proves authentication, project access and team upload permission. It cannot prove the token's `VERSION_CREATE` scope without actually creating a version.
 
 Prepare `.github/staging/modrinth-changelog-<version>.md` and update `gradle.properties` for the next release. Review the dry-run artifact before manually selecting an upload run. The Modrinth project may remain under review after upload.
 
-### Current release
+### Publication records
 
-Version **0.1.3** was uploaded and verified on 2026-09-12 from release ref `a3fb218e16c3fed61147b2b0ee7139dd68457c2c` by Modrinth publish run `34678109190`. The project was read back as **processing** after upload. See `.github/staging/modrinth-published-0.1.3.json`.
+The [0.1.7 upload record](.github/staging/modrinth-published-0.1.7.json) documents the project status at upload time. The [0.1.8 Modrinth preflight](https://github.com/Yunitrish006006/TotemObserver/actions/runs/52578541566) failed before upload. GitHub builds and Modrinth availability are tracked separately.
 
 `Submit Modrinth review` is a separate manual workflow. Its default mode only inspects project metadata; submission mode verifies the existing version, fills missing draft metadata from the reviewed project description, and records the fresh moderation state.
 
 ### Nexus map detail compatibility
 
-Observer 0.1.3 supports Nexus provider v5 and session-authorized vanilla terrain packets from TotemNexus 0.3.23. Use Core 0.7.21 or newer with that Nexus version. The owning Nexus Screen renders the detail at its real world position; observation remains read-only and framebuffer-free. Terrain relay failures are fail-closed and now produce bounded server diagnostics instead of silently degrading map detail.
+For Minecraft 26.4, use Observer 0.1.8 with Nexus 0.3.33 and Core 0.7.25. Both clients must agree on the Nexus provider protocol. The owning Nexus Screen renders the detail at its real world position; observation remains read-only and framebuffer-free. Terrain relay failures are fail-closed and now produce bounded server diagnostics instead of silently degrading map detail.
