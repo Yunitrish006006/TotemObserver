@@ -4,7 +4,7 @@
 
 ## 安裝與操作
 
-用戶端與伺服器請使用 Minecraft 26.4、Java 25 以上、Fabric Loader 0.20.1 以上，以及對應 26.4 的 [Fabric API](https://modrinth.com/mod/fabric-api)。建議搭配 [TotemCore 0.7.25](https://github.com/Yunitrish006006/TotemCore/releases/tag/v0.7.25)，相容範圍為 `>=0.7.25 <0.8.0`。將模組 JAR 放進 `mods`，升級時請移除同模組的舊檔。
+用戶端與伺服器請使用 Minecraft 26.4、Java 25 以上、Fabric Loader 0.20.1 以上，以及對應 26.4 的 [Fabric API](https://modrinth.com/mod/fabric-api)。需安裝 TotemCore，建議使用 [0.7.25](https://github.com/Yunitrish006006/TotemCore/releases/tag/v0.7.25)，相容範圍為 `>=0.7.25 <0.8.0`。將 `totem-observer-0.1.8.jar` 和必要模組放進 `mods`，升級時請移除同模組的舊檔。
 
 伺服器、觀察者與被觀察者都要安裝 0.1.8。管理員可用 `/observeui <玩家名稱>` 開始觀察，用 `/observeui stop` 或 Esc 結束。觀察時只能查看畫面。好友觀察預設關閉，開啟後也只允許雙向好友。
 
